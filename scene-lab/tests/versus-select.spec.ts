@@ -88,6 +88,8 @@ test('the CPU visit answers twice: own fighter, then the CPU opponent', async ({
   await expect(page.locator('#versus-ready-p2')).toBeDisabled();
   await expect(page.locator('#versus-cancel-p2')).toBeDisabled();
   await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Рабочий');
+  await expect(page.locator('.versus-select-portrait-p1 .versus-style')).toHaveText('Серии ударов');
+  await expect(page.locator('.versus-select-portrait-p2 .versus-style')).toHaveText('Дальние удары');
   await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
   await expect(page.locator('#versus-card-worker .versus-select-marks')).toContainText('CPU');
   await expect(page.locator('#versus-card-worker')).toHaveAccessibleName(/Рабочий CPU/i);
@@ -117,6 +119,7 @@ test('the CPU visit answers twice: own fighter, then the CPU opponent', async ({
   await page.locator('#versus-card-boxer').click();
   await expect(page.locator('#versus-card-boxer')).toHaveAttribute('data-p2', 'cursor');
   await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('Манекен · Боксёр');
+  await expect(page.locator('.versus-select-portrait-p2 .versus-style')).toHaveCount(0);
   await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
   await confirmArenaStep(page);
   await expect(page.locator('#versus-launch')).toHaveText('Состав: Рабочий против Боксёр');

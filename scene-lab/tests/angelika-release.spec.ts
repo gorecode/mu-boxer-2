@@ -142,7 +142,7 @@ test('production service stages released Angelika, retries a real loss and advan
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'angelika');
   await expect(arena(page)).toHaveAttribute('data-worker-facing', '-1');
   await expect(page.locator('.worker-hud strong')).toHaveText('АНЖЕЛИКА');
-  await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
+  await expect(page.locator('#worker-hp')).toHaveText('180 / 180');
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   await page.screenshot({ path: path.join(shots(), 'release-story-service-start-1366x768-ru.png') });
@@ -175,7 +175,7 @@ test('production service stages released Angelika, retries a real loss and advan
   await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
   await expect(arena(page)).toHaveAttribute('data-arena', 'dressing-room');
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'angelika');
-  await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
+  await expect(page.locator('#worker-hp')).toHaveText('180 / 180');
   await expect(page.locator('#player-hp')).toHaveText('200 / 200');
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');

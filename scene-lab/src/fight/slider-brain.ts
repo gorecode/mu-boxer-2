@@ -3,6 +3,7 @@ import { requestMelee } from './abilities.ts';
 import { characterWalkSpeed } from './character.ts';
 import { combatData, RANGED_ATTACK_IDS } from './combat-data.ts';
 import { comboWindup, continuesRecipe, lightKindOf, maxChain, meleeRoute } from './commands.ts';
+import { answerPressure, resetDistance } from './cpu-tactics.ts';
 import type { CombatContext } from './context.ts';
 import type { CpuPolicy, PolicyPath } from './cpu-policy.ts';
 import { difficultyProfiles, type Difficulty } from './difficulty.ts';
@@ -460,6 +461,8 @@ export class SliderBrain implements CpuPolicy {
     }
     const gap = Math.abs(p.x - me.x);
     const reach = this.jabReach();
+    if (answerPressure(this.context, this.seat, dt, distance => this.memory.attackPause <= 0 && distance <= reach && this.start('sliderJabLeft', 0))) return;
+    if (resetDistance(this.context, this.seat, 'slider', dt)) return;
     const standing = p.hp > 0 && p.y === 0 && !p.crouch && p.reaction !== 'down' && p.reaction !== 'getup';
     if (incomingThreat(this.context, this.seat) && this.complete('block')
       && this.context.abilities.request(s, this.seat, 'block', () => { me.blocking = true; me.crouch = false; })) return;
@@ -475,7 +478,7 @@ export class SliderBrain implements CpuPolicy {
     // registered clip. After that clip recovers, ordinary stance selection
     // stands the seat back up so the next opener can be a standing jab.
     if (me.crouch) {
-      if (canStart && standing && crouchJab && gap <= crouchReach
+      if (canStart && (standing || (p.crouch && !p.reaction && p.y === 0)) && crouchJab && gap <= crouchReach
         && this.memory.lastKind !== 'sliderCrouchJab' && this.start('sliderCrouchJab', 0)) return;
       me.crouch = false;
     }
@@ -493,7 +496,22 @@ export class SliderBrain implements CpuPolicy {
     // own reach bound and the charged pause bounds every clean hit.
     const slidePunish = groundedTarget && gap > reach && gap <= slideReach
       && targetRecovering(this.context, this.seat, slideReach);
+    const read = s.tactics[this.seat];
+    const variation = (read.plan + read.turn) % 3;
+    const afterSlide = this.memory.lastKind === 'sliderKneeSlide';
+    if (canStart && facingTarget && standing && !p.action && !p.invulnerable) {
+      if (gap > this.hairWhirlReach() && gap <= this.plungeReach() && variation === 1
+        && this.memory.lastKind !== 'sliderDoublePlunge' && this.plungeReady() && this.start('sliderDoublePlunge', 0)) return;
+      if (afterSlide && variation === 1 && gap <= this.screamReach() && this.screamReady() && this.start('sliderScream', 0)) return;
+      if (afterSlide && variation !== 2 && gap <= this.windmillReach() && this.windmillReady() && this.start('sliderManeWindmill', 0)) return;
+      if ((afterSlide || variation === 2) && gap > reach && gap <= this.hairWhirlReach()
+        && this.memory.lastKind !== 'sliderHairWhirl' && this.whirlReady() && this.whirlCanGrab() && this.start('sliderHairWhirl', 0)) return;
+      if (afterSlide && gap <= this.windmillReach() && this.windmillReady() && this.start('sliderManeWindmill', 0)) return;
+    }
+    const changeLevel = afterSlide && p.crouch && !p.reaction && p.y === 0 && crouchJab && gap <= crouchReach;
+    if (changeLevel && canStart && this.enterCrouch(dt)) return;
     if ((canStart || slidePunish) && groundedTarget && facingTarget && this.slideReady()
+      && (!afterSlide || gap > reach || p.crouch)
       && gap <= slideReach && this.start('sliderKneeSlide', 0)) return;
     // A recovering mistake stays a standing punish: the crouch jab is a close
     // variety after a standing jab, not a slower answer inside the punish

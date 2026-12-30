@@ -157,6 +157,7 @@ async function crouchKickContact(page: Page, beforeHp: number, screenshot?: stri
 
 test.describe('public Two Players close standing jab', () => {
   for (const opponent of SHORT) {
+    const maxHp = opponent === 'bandit' ? 240 : 180;
     test(`Boxer close standing Light lands on ${opponent} and far S+N misses`, async ({ page }, info) => {
       test.skip(info.project.name !== 'desktop', 'desktop keyboard route');
       test.setTimeout(120_000);
@@ -168,13 +169,13 @@ test.describe('public Two Players close standing jab', () => {
       // S+N leaves the Light hand untouched, so the upcoming close Light stays the first jab.
       await pressDownKick(page);
       await page.clock.runFor(500);
-      expect(await hp(page, 'worker'), 'S+N misses outside reach').toBe(90);
+      expect(await hp(page, 'worker'), 'S+N misses outside reach').toBe(maxHp);
       await waitIdle(page);
 
       const gap = await approachToCloseGap(page, 177);
       await page.screenshot({ path: path.join(shots(), `two-players-${opponent}-stance-1366x768-ru.png`) });
-      await standingJabContact(page, 90, `two-players-${opponent}-standing-jab-contact-1366x768-ru.png`);
-      console.log(`[measurement] two-players ${opponent}: farGap=${far.gap.toFixed(1)} gap=${gap.toFixed(1)} hp=90->${await hp(page, 'worker')} reaction=${await attr(page, 'worker-reaction')}`);
+      await standingJabContact(page, maxHp, `two-players-${opponent}-standing-jab-contact-1366x768-ru.png`);
+      console.log(`[measurement] two-players ${opponent}: farGap=${far.gap.toFixed(1)} gap=${gap.toFixed(1)} hp=${maxHp}->${await hp(page, 'worker')} reaction=${await attr(page, 'worker-reaction')}`);
       expect(errors).toEqual([]);
     });
 
@@ -188,7 +189,7 @@ test.describe('public Two Players close standing jab', () => {
       expect(far.gap).toBeGreaterThan(420);
       await tapKey(page, 'KeyJ');
       await page.clock.runFor(500);
-      expect(await hp(page, 'worker'), 'standing Light misses outside reach').toBe(90);
+      expect(await hp(page, 'worker'), 'standing Light misses outside reach').toBe(maxHp);
       expect(await attr(page, 'worker-reaction')).toBe('');
       expect(errors).toEqual([]);
     });
@@ -214,6 +215,7 @@ test.describe('public Two Players close standing jab', () => {
 
 test.describe('public Free Practice close standing jab and low input', () => {
   for (const opponent of SHORT) {
+    const maxHp = opponent === 'bandit' ? 240 : 180;
     test(`Boxer close J and S+N land on ${opponent}, restore and far misses work`, async ({ page }, info) => {
       test.skip(info.project.name !== 'desktop', 'desktop keyboard route');
       test.setTimeout(150_000);
@@ -221,18 +223,18 @@ test.describe('public Free Practice close standing jab and low input', () => {
       const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
       await openFreePractice(page, opponent);
       await expect(page.locator('#player-hp')).toHaveText('200 / 200');
-      await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
+      await expect(page.locator('#worker-hp')).toHaveText(`${maxHp} / ${maxHp}`);
       const gap = await approachToCloseGap(page, 177);
       await page.screenshot({ path: path.join(shots(), `free-practice-${opponent}-stance-1366x768-ru.png`) });
-      await standingJabContact(page, 90, `free-practice-${opponent}-standing-jab-contact-1366x768-ru.png`);
-      console.log(`[measurement] free-practice ${opponent}: gap=${gap.toFixed(1)} standingJ hp=90->${await hp(page, 'worker')} reaction=${await attr(page, 'worker-reaction')}`);
+      await standingJabContact(page, maxHp, `free-practice-${opponent}-standing-jab-contact-1366x768-ru.png`);
+      console.log(`[measurement] free-practice ${opponent}: gap=${gap.toFixed(1)} standingJ hp=${maxHp}->${await hp(page, 'worker')} reaction=${await attr(page, 'worker-reaction')}`);
       await waitIdle(page);
-      await runUntil(page, async () => (await hp(page, 'worker')) === 90, 300, 20);
+      await runUntil(page, async () => (await hp(page, 'worker')) === maxHp, 300, 20);
       const closeGap = await approachToCloseGap(page, 177);
-      await crouchKickContact(page, 90, `free-practice-${opponent}-crouch-kick-contact-1366x768-ru.png`);
-      console.log(`[measurement] free-practice ${opponent}: gap=${closeGap.toFixed(1)} crouchKick hp=90->${await hp(page, 'worker')} reaction=${await attr(page, 'worker-reaction')}`);
+      await crouchKickContact(page, maxHp, `free-practice-${opponent}-crouch-kick-contact-1366x768-ru.png`);
+      console.log(`[measurement] free-practice ${opponent}: gap=${closeGap.toFixed(1)} crouchKick hp=${maxHp}->${await hp(page, 'worker')} reaction=${await attr(page, 'worker-reaction')}`);
       await waitIdle(page);
-      await runUntil(page, async () => (await hp(page, 'worker')) === 90, 300, 20);
+      await runUntil(page, async () => (await hp(page, 'worker')) === maxHp, 300, 20);
 
       // Retreat with real input beyond both reach bands and confirm both inputs miss.
       await page.keyboard.down('KeyA');
@@ -242,11 +244,11 @@ test.describe('public Free Practice close standing jab and low input', () => {
       expect((await positions(page)).gap).toBeGreaterThan(420);
       await tapKey(page, 'KeyJ');
       await page.clock.runFor(500);
-      expect(await hp(page, 'worker'), 'far standing Light misses in Free Practice').toBe(90);
+      expect(await hp(page, 'worker'), 'far standing Light misses in Free Practice').toBe(maxHp);
       await waitIdle(page);
       await pressDownKick(page);
       await page.clock.runFor(500);
-      expect(await hp(page, 'worker'), 'far S+N misses in Free Practice').toBe(90);
+      expect(await hp(page, 'worker'), 'far S+N misses in Free Practice').toBe(maxHp);
       expect(errors).toEqual([]);
     });
   }
@@ -265,8 +267,8 @@ test.describe('public Free Practice close standing jab and low input', () => {
     expect(facing, 'the swapped Boxer faces left toward the target').toBe('-1');
     const gap = await approachToCloseGap(page, 177);
     await page.screenshot({ path: path.join(shots(), 'free-practice-angelika-swapped-stance-1366x768-ru.png') });
-    await standingJabContact(page, 90, 'free-practice-angelika-swapped-standing-jab-contact-1366x768-ru.png');
-    console.log(`[measurement] free-practice angelika swapped: facing=${facing} gap=${gap.toFixed(1)} standingJ hp=90->${await hp(page, 'worker')} reaction=${await attr(page, 'worker-reaction')}`);
+    await standingJabContact(page, 180, 'free-practice-angelika-swapped-standing-jab-contact-1366x768-ru.png');
+    console.log(`[measurement] free-practice angelika swapped: facing=${facing} gap=${gap.toFixed(1)} standingJ hp=180->${await hp(page, 'worker')} reaction=${await attr(page, 'worker-reaction')}`);
     expect(errors).toEqual([]);
   });
 });

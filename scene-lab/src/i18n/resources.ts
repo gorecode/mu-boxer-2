@@ -48,7 +48,7 @@ export const game = {
     newGameConfirmCancel: 'Отмена',
     practice: 'Практика',
     backstory: 'Предыстория',
-    devTools: 'DEV-инструменты',
+    devTools: 'Мастерская',
     settings: 'Настройки',
     versus: 'Быстрый бой',
   },
@@ -138,6 +138,10 @@ export const game = {
     modeTitle: 'ВЫБОР РЕЖИМА',
     modeTwo: 'Вдвоём',
     modeCpu: 'Против компьютера',
+    style: {
+      boxer: 'Серии ударов', worker: 'Дальние удары', officer: 'Стрельба', animator: 'Натиск',
+      slider: 'Прорыв', grandma: 'Ловушки', bandit: 'Захваты', angelika: 'Контратаки', storyDummy: 'Манекен',
+    },
     cpuSeat: 'CPU · {{name}}',
     cpuPassiveSeat: 'Манекен · {{name}}',
     cpuPassive: 'Пассивный соперник',
@@ -341,6 +345,9 @@ export const hud = {
   canvas: {
     block: 'БЛОК',
     guardBreak: 'ЗАЩИТА ПРОБИТА',
+    counter: 'ВСТРЕЧНЫЙ',
+    punish: 'ОТВЕТ',
+    refund: '  +{{amount}} ЗАЩИТЫ',
   },
   difficulty: {
     label: 'Сложность',
@@ -638,6 +645,7 @@ export const hud = {
   },
   guardText: {
     broken: 'ЗАЩИТА СЛОМАНА',
+    release: 'ОТПУСТИ БЛОК',
     impactHigh: 'БЛОК СТОЯ · УДАР ПРИНЯТ',
     impactLow: 'НИЗКИЙ БЛОК · УДАР ПРИНЯТ',
     high: 'БЛОК СТОЯ · ОТ УДАРА СВЕРХУ',

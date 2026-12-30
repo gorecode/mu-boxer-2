@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { moves } from '../src/fight/moves.ts';
-import { grandmaFightPlan } from './gamepad-helpers.ts';
+import { grandmaFightPlan, walkAndKick } from './gamepad-helpers.ts';
 
 export interface ArenaSnapshot {
   d: Record<string, string>;
@@ -285,7 +285,8 @@ async function arenaFocus(page: Page): Promise<void> {
 export async function playWorker(page: Page, keys: Keys, ctx: StageContext): Promise<StageResult> {
   const startedAt = Date.now();
   const actions: string[] = [];
-  let lastAction = '', lastHp = 200, lastWorkerHp = 240;
+  let lastAction = '';
+  let { playerHp: lastHp, workerHp: lastWorkerHp } = await snapshot(page);
   let spinCue: Record<string, unknown> | null = null;
   let defense: Record<string, unknown> = {};
   let answer: Record<string, unknown> = {};
@@ -477,6 +478,9 @@ function parseDogState(raw: string): { phase: string; callTime: number; outcome:
 }
 
 export async function playOfficer(page: Page, keys: Keys, ctx: StageContext): Promise<StageResult> {
+  // Sample every animation frame of the browser clock. Skipping a frame here
+  // can miss the end of a shot and commit the Boxer to the wrong follow-up.
+  const frameMs = 16;
   const startedAt = Date.now();
   const actions: string[] = [];
   let lastAction = '';
@@ -501,7 +505,7 @@ export async function playOfficer(page: Page, keys: Keys, ctx: StageContext): Pr
     const phase = s.d.phase ?? '';
     if (phase !== 'fighting') {
       if (phase === 'win' || phase === 'loss' || phase === 'draw') break;
-      await page.clock.runFor(20);
+      await page.clock.runFor(frameMs);
       continue;
     }
     const t = Number(s.d.time);
@@ -627,7 +631,7 @@ export async function playOfficer(page: Page, keys: Keys, ctx: StageContext): Pr
     // Street mistake: leave the first straight shot unguarded, then raise the guard.
     if (mistakePending) {
       await keys.apply({});
-      await page.clock.runFor(20);
+      await page.clock.runFor(frameMs);
       continue;
     }
 
@@ -637,7 +641,7 @@ export async function playOfficer(page: Page, keys: Keys, ctx: StageContext): Pr
     }
     // Observation phase: hold the facing guard and absorb the shot / dog sequence.
     await keys.apply({ block: true, down: false });
-    await page.clock.runFor(20);
+    await page.clock.runFor(frameMs);
   }
 
   const endQuest = await snapshot(page);
@@ -650,15 +654,15 @@ export async function playOfficer(page: Page, keys: Keys, ctx: StageContext): Pr
 
   // Finish with pressure, recording the answer that follows the defense.
   let finishWorkerHp = endQuest.workerHp;
-  let lastHp2 = endQuest.playerHp;
   let lastAction2 = '';
   let answerPress: Record<string, unknown> | null = null;
+  let framesToStrike = 0, strikeCount = 0;
   for (let i = 0; i < 12000; i++) {
     const s = await snapshot(page);
     const phase = s.d.phase ?? '';
     if (phase !== 'fighting') {
       if (phase === 'win' || phase === 'loss' || phase === 'draw') break;
-      await page.clock.runFor(20);
+      await page.clock.runFor(frameMs);
       continue;
     }
     const t = Number(s.d.time);
@@ -684,34 +688,26 @@ export async function playOfficer(page: Page, keys: Keys, ctx: StageContext): Pr
       await ctx.capture?.('answer');
     }
     finishWorkerHp = s.workerHp;
-    if (s.playerHp < lastHp2) lastHp2 = s.playerHp;
-    const guard = threatGuard(s.d, false);
-    if (guard.danger) {
-      await keys.apply({ block: true, down: guard.low });
-      await page.clock.runFor(20);
-      continue;
-    }
-    if (gap > 300) {
-      await keys.toward(Number(s.d.playerX), Number(s.d.workerX));
-      await page.clock.runFor(20);
-      continue;
-    }
-    const pAction = s.d.playerAction ?? '';
-    const pReaction = s.d.playerReaction ?? '';
-    if (pAction === '' && pReaction === '') {
-      answerPress = {
-        initiatedTime: +t.toFixed(3), input: 'KeyJ jab', workerActionAtStart: wAction,
-        workerActionTimeAtStart: +actionTime.toFixed(3), gapAtStart: Math.round(gap),
-      };
-      await keys.apply({ block: false, down: false });
-      await page.keyboard.press('KeyJ');
+    // Alternate lead hand and front foot. Stop the sequence to guard a visible
+    // aim and the bullet that can still be in flight after the holster.
+    if (wAction === 'shot' || wAction === 'shotDown' || Number(s.d.shots) > 0) {
+      await keys.apply({ block: true, down: wAction === 'shotDown' || s.d.shotKind === 'shotDown' });
     } else {
-      await keys.apply({ block: false, down: false });
+      await keys.toward(Number(s.d.playerX), Number(s.d.workerX));
+      if (framesToStrike === 0) {
+        const jab = strikeCount++ % 2 === 0;
+        answerPress = {
+          initiatedTime: +t.toFixed(3), input: jab ? 'KeyJ jab' : 'KeyN lead kick', workerActionAtStart: wAction,
+          workerActionTimeAtStart: +actionTime.toFixed(3), gapAtStart: Math.round(gap),
+        };
+        await page.keyboard.press(jab ? 'KeyJ' : 'KeyN');
+        framesToStrike = 12;
+      }
+      framesToStrike--;
     }
-    await page.clock.runFor(20);
+    await page.clock.runFor(frameMs);
   }
   await keys.release();
-  await page.keyboard.up('KeyJ');
   await page.clock.runFor(3000);
   const end = await snapshot(page);
   expect(end.d.phase, `${ctx.stage} ${ctx.difficulty} win phase`).toBe('win');
@@ -753,7 +749,7 @@ export async function playAnimator(page: Page, keys: Keys, ctx: StageContext): P
   let ignoreAction = false;
   const mistakeHits: Array<Record<string, unknown>> = [];
   let mistakeDamage = 0, mistakeReaction = '';
-  let lastHp = 200, lastWorkerHp = 240;
+  let { playerHp: lastHp, workerHp: lastWorkerHp } = await snapshot(page);
   let currentStart = 0, currentKind = '';
   let answerPress: Record<string, unknown> | null = null;
   let answer: Record<string, unknown> = {};
@@ -950,7 +946,7 @@ export async function playSlider(page: Page, keys: Keys, ctx: StageContext): Pro
   let answerPress: Record<string, unknown> | null = null;
   let answer: Record<string, unknown> = {};
   let answered = false;
-  let lastHp = 200, lastWorkerHp = 90;
+  let { playerHp: lastHp, workerHp: lastWorkerHp } = await snapshot(page);
   let stopped = false;
   let lastAnswerPressAt = -10;
   let prevGuard = 100;
@@ -1129,7 +1125,7 @@ export async function playAngelika(page: Page, keys: Keys, ctx: StageContext): P
   let currentStart = 0, currentKind = '';
   let mistakeDamage = 0;
   const mistakeHits: Array<Record<string, unknown>> = [];
-  let lastHp = 200, lastWorkerHp = 90;
+  let { playerHp: lastHp, workerHp: lastWorkerHp } = await snapshot(page);
   let answerPress: Record<string, unknown> | null = null;
   let answer: Record<string, unknown> = {};
   let answered = false;
@@ -1292,7 +1288,7 @@ export async function playGrandma(page: Page, keys: Keys, ctx: StageContext): Pr
   let defense: Record<string, unknown> = {};
   let defenseAt = 0;
   let ticketResolved = false;
-  let lastHp = 200, lastWorkerHp = 90;
+  let { playerHp: lastHp, workerHp: lastWorkerHp } = await snapshot(page);
   let answerPress: Record<string, unknown> | null = null;
   let answer: Record<string, unknown> = {};
   let answered = false;
@@ -1351,7 +1347,7 @@ export async function playGrandma(page: Page, keys: Keys, ctx: StageContext): Pr
     // Plan loop from winGrandmaFight: answer the ticket opening with the rear kick, then finish.
     const plan = grandmaFightPlan({
       playerX: Number(s.d.playerX), workerX: Number(s.d.workerX), playerY: Number(s.d.playerY),
-      playerGuard: Number(s.d.playerGuard ?? 100), playerAction: s.d.playerAction ?? '', playerReaction: s.d.playerReaction ?? '',
+      playerGuard: s.playerGuard, playerAction: s.d.playerAction ?? '', playerReaction: s.d.playerReaction ?? '',
       workerAction: wAction, workerActionTime: actionTime,
     });
     const wMove = moveOf(wAction);
@@ -1393,6 +1389,7 @@ export async function playGrandma(page: Page, keys: Keys, ctx: StageContext): Pr
           inTicketOpening: true,
         };
         await ctx.capture?.('answer');
+        break;
       }
       lastWorkerHp = workerHp;
     }
@@ -1400,8 +1397,7 @@ export async function playGrandma(page: Page, keys: Keys, ctx: StageContext): Pr
   }
   await keys.release();
   await page.keyboard.up('KeyM');
-  await runUntilResult(page, 40);
-  await page.clock.runFor(3000);
+  await walkAndKick(page, false);
   const end = await snapshot(page);
   expect(ticketResolved, `${ctx.stage} ${ctx.difficulty}: Ticket No. 111 defended`).toBe(true);
   expect(answered, `${ctx.stage} ${ctx.difficulty}: rear kick answer landed`).toBe(true);
@@ -1432,7 +1428,7 @@ export async function playBandit(page: Page, keys: Keys, ctx: StageContext): Pro
   let currentStart = 0, currentKind = '';
   let mistakeDamage = 0;
   const mistakeHits: Array<Record<string, unknown>> = [];
-  let lastHp = 200, lastWorkerHp = 90;
+  let { playerHp: lastHp, workerHp: lastWorkerHp } = await snapshot(page);
   let answerPress: Record<string, unknown> | null = null;
   let answer: Record<string, unknown> = {};
   let answered = false;
@@ -1567,8 +1563,7 @@ export async function playBandit(page: Page, keys: Keys, ctx: StageContext): Pro
   expect(answered, `${ctx.stage} ${ctx.difficulty}: Bandit recovery answer landed`).toBe(true);
   expect(defendedCount, `${ctx.stage} ${ctx.difficulty}: Bandit office attack defended`).toBeGreaterThanOrEqual(1);
   expect(startedCount, `${ctx.stage} ${ctx.difficulty}: observed repeated office actions`).toBeGreaterThanOrEqual(2);
-  await finishAngelikaStyle(page, keys, actionKinds);
-  await runUntilResult(page, 30);
+  await walkAndKick(page, false);
   const end = await snapshot(page);
   expect(end.d.phase, `${ctx.stage} ${ctx.difficulty} win phase`).toBe('win');
   expect(end.d.endingReason, `${ctx.stage} ${ctx.difficulty} must win by KO`).toBe('ko');

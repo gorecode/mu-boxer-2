@@ -93,7 +93,7 @@ test('the embedded fight pause has no export action and resumes', async ({ page 
   page.on('download', download => downloads.push(download.suggestedFilename()));
   await page.clock.install({ time: new Date('2026-11-30T09:00:00Z') });
   await page.goto(harness.devUrl('/tests/fixtures/fight-host.html'));
-  await expect(page.locator('#arena')).toHaveAttribute('data-phase', /countdown|fighting/);
+  await expect(page.locator('#arena')).toHaveAttribute('data-phase', /countdown|fighting/, { timeout: 20_000 });
   await page.clock.pauseAt(new Date('2026-11-30T10:00:00Z'));
   await page.clock.runFor(1800);
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');

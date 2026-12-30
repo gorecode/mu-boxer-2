@@ -354,6 +354,7 @@ export class FightSession {
           const memory = s.animator[seat], bandit = s.bandit[seat], grandma = s.grandma[seat], angelika = s.angelika[seat];
           if (this.roundSeed !== undefined) {
             const seed = typeof this.roundSeed === 'function' ? this.roundSeed() >>> 0 : this.roundSeed[seat];
+            s.tactics[seat].plan = seed % 6;
             memory.seed = seed;
             memory.rngState = seed;
             bandit.seed = seed;
@@ -398,7 +399,8 @@ export class FightSession {
       s.time += dt; if (!s.training.enabled) s.remaining = Math.max(0, s.remaining - dt); s.comboTime = Math.max(0, s.comboTime - dt);
       s.p2.comboTime = Math.max(0, s.p2.comboTime - dt);
     }
-    const playerReady = this.player.step(dt), workerReady = this.worker.step(dt);
+    const playerReady = this.player.step(dt, !!this.commands && held.block);
+    const workerReady = this.worker.step(dt, !!(actP2 || this.commandsP2) && heldP2.block);
     if (s.worker.stun <= 0 && s.worker.stop <= 0) s.comboActive = false;
     if (s.player.stun <= 0 && s.player.stop <= 0) s.p2.comboActive = false;
     // The clod shares the fight clock: hitstop passes 0, so flight, age and the release window freeze with the world.

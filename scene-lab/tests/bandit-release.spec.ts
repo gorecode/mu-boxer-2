@@ -1,3 +1,4 @@
+import { pinRoundSeed } from './round-seed.ts';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
@@ -63,7 +64,7 @@ async function enterStoryFight(page: Page, difficulty: 'warmup' | 'street', skip
   await expect(arena(page)).toHaveAttribute('data-arena', 'mfc-manager-office');
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'bandit');
   await expect(page.locator('.worker-hud strong')).toHaveText('БАНДИТ');
-  await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
+  await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
 }
@@ -129,7 +130,7 @@ test('production bandit chapter stages released Bandit, retries a real loss, win
   await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
   await expect(arena(page)).toHaveAttribute('data-arena', 'mfc-manager-office');
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'bandit');
-  await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
+  await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
   await expect(page.locator('#player-hp')).toHaveText('200 / 200');
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
@@ -170,6 +171,7 @@ for (const difficulty of ['warmup', 'street'] as const) {
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.setViewportSize({ width: 1366, height: 768 });
+    await pinRoundSeed(page);
     await enterStoryFight(page, difficulty, true);
 
     // Wait for the named CPU to start its visible grounded attack, then raise

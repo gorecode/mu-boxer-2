@@ -1,5 +1,6 @@
 import type { VoluntaryAbility } from './abilities.ts';
 import type { CombatContext } from './context.ts';
+import { observeExchange } from './cpu-tactics.ts';
 import { CPU_POLICY_KEYS, type CpuPolicyKey } from './cpu-policy-keys.ts';
 import { fighterScoringGrants, type FighterRegistry } from './fighters.ts';
 import type { CharacterId, ControllerKind, Seat } from './types.ts';
@@ -144,5 +145,11 @@ export function createCpuPolicy(key: string, context: CombatContext, seat: Seat)
   if (!entry.seats.includes(seat)) {
     throw new UnsupportedCpuSeatError(`CPU policy ${JSON.stringify(key)} drives seat ${entry.seats.join(', ')}; it does not drive seat ${JSON.stringify(seat)}`);
   }
-  return entry.create(context, seat);
+  const brain = entry.create(context, seat);
+  return {
+    step(dt) {
+      observeExchange(context.state, seat, key as CpuPolicyKey);
+      brain.step(dt);
+    },
+  };
 }

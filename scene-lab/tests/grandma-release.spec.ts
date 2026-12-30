@@ -1,3 +1,4 @@
+import { pinRoundSeed } from './round-seed.ts';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
@@ -61,7 +62,7 @@ async function expectStoryGrandmaShell(page: Page): Promise<void> {
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'grandma');
   await expect(arena(page)).toHaveAttribute('data-player-character', 'boxer');
   await expect(page.locator('.worker-hud strong')).toHaveText('БАБКА');
-  await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
+  await expect(page.locator('#worker-hp')).toHaveText('180 / 180');
 }
 
 test.beforeAll(() => {
@@ -206,6 +207,7 @@ for (const difficulty of ['warmup', 'street'] as const) {
       const errors: string[] = [];
       page.on('pageerror', error => errors.push(error.message));
       await page.setViewportSize({ width: 1366, height: 768 });
+      await pinRoundSeed(page);
       await seedStory(page, { difficulty, camera: false });
       await page.locator('#continue').click();
       await expect(cutscene(page)).toHaveAttribute('data-scene', 'queue');
@@ -508,8 +510,8 @@ test('Free Practice offers released Grandma in both roles with her own kit and C
   await expect(arena(page)).toHaveAttribute('data-free-dummy', 'grandma');
   await expect(page.locator('.fighter-hud.player-hud strong')).toHaveText('БАБКА');
   await expect(page.locator('.fighter-hud.worker-hud strong')).toHaveText('БАБКА');
-  await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
-  await expect(page.locator('#player-hp')).toHaveText('90 / 90');
+  await expect(page.locator('#worker-hp')).toHaveText('180 / 180');
+  await expect(page.locator('#player-hp')).toHaveText('180 / 180');
   await page.screenshot({ path: path.join(shots(), 'release-free-practice-grandma-both-1366x768-ru.png') });
 
   // CPU recipe runs the named Grandma policy, not the neutral note.
@@ -577,7 +579,7 @@ test('Free Practice offers released Grandma in both roles with her own kit and C
   await expect(page.locator('#training-dummy')).toHaveValue('cpu');
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'grandma');
   await expect(page.locator('.worker-hud strong')).toHaveText('БАБКА');
-  await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
+  await expect(page.locator('#worker-hp')).toHaveText('180 / 180');
   await page.screenshot({ path: path.join(shots(), 'release-moment-restored-grandma-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
@@ -624,7 +626,7 @@ test('replay host reproduces a recorded Grandma fight with matching verification
   await expect(hud.locator('[data-seat="p1"] strong')).toHaveText('БОКСЁР');
   await expect(hud.locator('[data-seat="p2"]')).toHaveAttribute('data-fighter', 'grandma');
   await expect(hud.locator('[data-seat="p2"] strong')).toHaveText('БАБКА');
-  await expect(hud.locator('[data-seat="p2"] .seat-hp')).toHaveText('90 / 90');
+  await expect(hud.locator('[data-seat="p2"] .seat-hp')).toHaveText('180 / 180');
 
   // Play into the recorded exchanges and verify the runner advances while verification still matches.
   await page.locator('#replay-play').click();

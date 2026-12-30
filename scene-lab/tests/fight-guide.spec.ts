@@ -1,3 +1,4 @@
+import { pinRoundSeed } from './round-seed.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { installPad, press, selectPad, type PadWindow } from './gamepad-helpers.ts';
 
@@ -22,6 +23,7 @@ async function liveState(page: Page): Promise<LiveState> {
 }
 
 async function startFight(page: Page, training = false): Promise<void> {
+  await pinRoundSeed(page);
   await page.clock.install({ time: new Date('2026-11-20T09:00:00Z') });
   await page.goto('./fight.html');
   await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →', { timeout: 20000 });

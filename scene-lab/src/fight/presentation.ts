@@ -6,6 +6,7 @@
  * slot names. A new descriptor with valid owned assets therefore needs no
  * name, render or load change anywhere.
  */
+import { costumeScale } from './costume.ts';
 import { i18n } from '../i18n/index.ts';
 import type { Difficulty } from './difficulty.ts';
 import { ARENAS, type ArenaId, type ArenaRegistry } from './arenas.ts';
@@ -295,7 +296,8 @@ export function drawSpriteDraw(ctx: CanvasRenderingContext2D, s: SpriteDraw, ima
     const crouch = calibrateGrandmaFrame('grandma', images.manifest.grandma[6]);
     plantedCrouch(ctx, s.index === 0 ? palmSeams.open : palmSeams[s.category], images.grandma[6]!, crouch);
   }
-  ctx.scale(frame.scale, frame.scale);
+  const scale = frame.scale * costumeScale(s.category, s.index);
+  ctx.scale(scale, scale);
   const source = images[s.category][s.index]!;
   const drawable: CanvasImageSource = s.warp ? warmSpriteSegmentWarp(source, frame, s.warp) : source;
   ctx.drawImage(drawable, -frame.anchorX, -frame.anchorY + s.breath, frame.width, frame.height);

@@ -134,8 +134,9 @@ test('Street keeps the post-projectile gun timeline and Warmup opens a larger wi
 });
 
 test('a facing guard and a walk-in answer see the larger Warmup opening', () => {
-  const street = story('street', () => guard(), 1400);
-  const warmup = story('warmup', () => guard(), 1400);
+  const rearm = (_tick: number, s: Fight) => s.player.guard > 0 ? guard() : idle();
+  const street = story('street', rearm, 1400);
+  const warmup = story('warmup', rearm, 1400);
   assert.equal(contacts(street)[0]!.outcome, 'blocked');
   assert.equal(contacts(warmup)[0]!.outcome, 'blocked');
   assert.equal(contacts(street)[0]!.step, 101);

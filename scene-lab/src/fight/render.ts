@@ -14,10 +14,10 @@ import { FOLDER_PAPER, FOLDER_PAPER_BURST, FOLDER_PROP, FOLDER_SHAPES, folderHel
 import { screamWaveCrosses } from './scream-wave.ts';
 import { folderFlightSeconds } from './folder.ts';
 import { drawSpriteDraw, publicAssetUrl, warmSpriteSegmentWarp } from './presentation.ts';
-import { costumeImage } from './costume.ts';
 import { ARENAS, type ArenaId, type ArenaRegistry, type RegisteredArena } from './arenas.ts';
-import { bindReusedSpriteFrames, reusedFrameSource, spriteCategories, spriteSets, type SpriteCategory, type SpriteManifest } from './sprite-sets.ts';
-import { banditProportionsFile, fightArtManifest } from './bandit-proportions.ts';
+import { bindReusedSpriteFrames, spriteCategories, spriteSets, type SpriteCategory, type SpriteManifest } from './sprite-sets.ts';
+import { paletteFile } from './sprite-files.ts';
+import { fightArtManifest } from './bandit-proportions.ts';
 import { i18n } from '../i18n/index.ts';
 import { shotTrailLength } from './shot-tracer.ts';
 import { angelikaSpriteSegmentWarp, calibrateFighterFrame, calibrateGrandmaFrame } from './fighter-scale.ts';
@@ -126,115 +126,6 @@ export function watchArtLoad(controller: AbortController) {
 const ticketSheet = { width: 1448, height: 1086, x: 696, y: 218, w: 382, h: 421 };
 let rejectedTicketSheets = 0;
 
-/** Resource layout of the approved sets; the composition itself comes from `spriteSets`. */
-const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
-  boxer: index => `boxer-${index}.webp`,
-  worker: index => `worker-${index}.webp`,
-  officer: index => `officer-${index}.webp`,
-  officerLight: index => `officer-light-${index}.webp`,
-  officerCrouchKick: index => `officer-crouch-kick-${index}.webp`,
-  officerSweep: index => `officer-sweep-${index}.webp`,
-  officerLeadKick: index => `officer-lead-kick-${index}.webp`,
-  officerRearKick: index => `officer-rear-kick-${index}.webp`,
-  officerCrouchPunch: index => `officer-crouch-punch-${index}.webp`,
-  storyDummy: index => `story-dummy-${index}.webp`,
-  animator: index => `animator-${index}.webp`,
-  grandma: index => `grandma-${index}.webp`,
-  grandmaNearPalm: index => `grandma-near-palm-${index}.webp`,
-  grandmaFarPalm: index => `grandma-far-palm-${index}.webp`,
-  grandmaDoublePalm: index => `grandma-double-palm-${index}.webp`,
-  grandmaScuff: index => `grandma-scuff-${index}.webp`,
-  grandmaBoot: index => `grandma-boot-${index}.webp`,
-  grandmaLowPalm: index => `grandma-low-palm-${index}.webp`,
-  grandmaLowNudge: index => `grandma-low-nudge-${index}.webp`,
-  grandmaLowRise: index => `grandma-low-rise-${index}.webp`,
-  grandmaLowSweep: index => `grandma-low-sweep-${index}.webp`,
-  bandit: index => `bandit-${index}.webp`,
-  angelika: index => `angelika-${index}.webp`,
-  angelikaFarBackhand: index => `angelika-far-backhand-${index}.webp`,
-  angelikaRehearsalKick: index => `angelika-rehearsal-kick-${index}.webp`,
-  angelikaToeNudge: index => `angelika-toe-nudge-${index}.webp`,
-  banditNearStraight: index => `bandit-near-straight-${index}.webp`,
-  angelikaNearPalm: index => `angelika-near-palm-${index}.webp`,
-  banditFarStraight: index => `bandit-far-straight-${index}.webp`,
-  banditHeavyDrop: index => `bandit-heavy-drop-${index}.webp`,
-  banditShoeNudge: index => `bandit-shoe-nudge-${index}.webp`,
-  banditShoePress: index => `bandit-shoe-press-${index}.webp`,
-  banditLowStraight: index => `bandit-low-straight-${index}.webp`,
-  banditLowRising: index => `bandit-low-rising-${index}.webp`,
-  banditLowShoe: index => `bandit-low-shoe-${index}.webp`,
-  banditLowSweep: index => `bandit-low-sweep-${index}.webp`,
-  banditBellyShove: index => `bandit-belly-shove-${index}.webp`,
-  banditHeadlong: index => `bandit-headlong-${index}.webp`,
-  banditGroundWave: index => `bandit-ground-wave-${index}.webp`,
-  banditSkyBelly: index => `bandit-sky-belly-${index}.webp`,
-  banditTumble: index => `bandit-tumble-${index}.webp`,
-  angelikaCrouchShoo: index => `angelika-crouch-shoo-${index}.webp`,
-  angelikaCrouchElbow: index => `angelika-crouch-elbow-${index}.webp`,
-  angelikaCrouchSlipNudge: index => `angelika-crouch-slip-nudge-${index}.webp`,
-  angelikaCrouchSweep: index => `angelika-crouch-sweep-${index}.webp`,
-  angelikaShoulderBump: index => `angelika-shoulder-bump-${index}.webp`,
-  angelikaHotSet: index => `angelika-hot-set-${index}.webp`,
-  angelikaStartAgain: index => `angelika-start-again-${index}.webp`,
-  angelikaOverheadCrack: index => `angelika-overhead-crack-${index}.webp`,
-  angelikaLashBackhand: index => `angelika-lash-backhand-${index}.webp`,
-  angelikaLastDance: index => `angelika-last-dance-${index}.webp`,
-  slider: index => `slider-${index}.webp`,
-  sliderJabs: index => `slider-jab-${index}.webp`,
-  sliderEncore: index => `slider-encore-${index}.webp`,
-  sliderScream: index => `slider-scream-${index}.webp`,
-  sliderScreamCross: () => 'slider-scream-cross.webp',
-  sliderCrouchJab: index => `slider-crouch-jab-${index}.webp`,
-  sliderKneeSlide: index => `slider-knee-slide-${index}.webp`,
-  sliderManeWindmill: index => `slider-mane-windmill-${index}.webp`,
-  sliderHairWhirl: index => `slider-hair-whirl-${index}.webp`,
-  sliderDoublePlunge: index => `slider-double-plunge-${index}.webp`,
-  sliderStandingKnee: index => `slider-standing-knee-${index}.webp`,
-  sliderJumpingKnee: index => `slider-jumping-knee-${index}.webp`,
-  sliderHairWhirlHair: index => index === 0 ? 'slider-hair-whirl-lock.webp' : 'slider-hair-whirl-curl.webp',
-  sliderHairWhirlSpin: index => `slider-hair-whirl-boxer-${index}.webp`,
-  sliderJabReact: () => 'slider-jab-boxer-react.webp',
-  animatorHighKick: index => `animator-high-kick-${index}.webp`,
-  animatorAirWheel: index => `animator-air-wheel-${index}.webp`,
-  animatorClawPounce: index => `animator-claw-pounce-${index}.webp`,
-  animatorStandingBite: index => `animator-standing-bite-${index}.webp`,
-  animatorCrouchingBite: index => `animator-crouching-bite-${index}.webp`,
-  animatorHopDart: index => `animator-hop-dart-${index}.webp`,
-  animatorHopRise: index => `animator-hop-rise-${index}.webp`,
-  animatorBrickPocket: index => `animator-brick-pocket-${index}.webp`,
-  animatorEdgeReturn: index => `animator-edge-return-${index}.webp`,
-  animatorBrick: () => 'animator-brick.webp',
-  dog: index => `dog-${index}.webp`,
-  jab: index => `jab-hybrid/jab-${index}.webp`,
-  cross: index => `cross-hybrid/cross-${index}.webp`,
-  walk: index => `walk/walk-${index}.webp`,
-  dirtClod: () => 'vfx/dirt-clod.webp',
-  grandmaTicket: index => `grandma-ticket-${index}.webp`,
-  grandmaQueue: index => `grandma-queue-${index}.webp`,
-  grandmaStoolBackflip: index => `grandma-stool-backflip-${index}.webp`,
-  grandmaLowTumble: index => `grandma-low-tumble-${index}.webp`,
-  ticketProjectile: () => '../queue-ticket.webp',
-  grandmaUmbrellaPop: index => `grandma-umbrella-pop-${index}.webp`,
-  grandmaUmbrellaPoke: index => `grandma-umbrella-poke-${index}.webp`,
-  grandmaUmbrellaBoomerang: index => `grandma-umbrella-boomerang-${index}.webp`,
-  grandmaUmbrellaFlight: index => `grandma-umbrella-flight-${index}.webp`,
-  umbrellaClosed: () => 'umbrella-closed.webp',
-  umbrellaOpen: () => 'umbrella-open.webp',
-  grandmaTrolleyRide: index => `grandma-trolley-ride-${index}.webp`,
-  grandmaTrolleyWrap: index => `grandma-trolley-wrap-${index}.webp`,
-  trolley: () => 'trolley.webp',
-  stoolProjectile: () => 'vfx/stool.webp',
-  banditWaveFx: () => 'vfx/bandit-wave.webp',
-  banditDustFx: () => 'vfx/bandit-landing-dust.webp',
-  banditFloorTile: index => `bandit-floor-tile-${index}.webp`,
-  banditSideThrow: index => `bandit-side-throw-${index}.webp`,
-  angelikaBackToMark: index => `angelika-back-to-mark-${index}.webp`,
-  banditNineCan: index => `bandit-nine-can-${index}.webp`,
-  angelikaStarlight: index => `angelika-starlight-${index}.webp`,
-  banditNineCanLeft: index => `bandit-nine-can-left-${index}.webp`,
-  banditFloorTileFx: index => index === 0 ? 'vfx/bandit-slab.webp' : index === 1 ? 'vfx/bandit-tile-crack.webp' : 'vfx/bandit-tile-chips.webp',
-  angelikaHotSetSpikes: index => index === 0 ? 'vfx/angelika-hot-set-short.webp' : index === 1 ? 'vfx/angelika-hot-set-silver.webp' : 'vfx/angelika-hot-set-warm.webp',
-};
 /**
  * One batch of sibling resources: the first failed resource cancels the rest, so
  * a retry never races a stale batch, and the caller's own signal still cancels
@@ -253,15 +144,18 @@ function loadBatch(signal?: AbortSignal, onProgress?: () => void): LoadBatch {
   return {
     signal: controller.signal,
     load: (url: string) => loadImage(url, controller.signal)
-      .then((image) => { onProgress?.(); return image; })
+      .then((image) => { if (!controller.signal.aborted) onProgress?.(); return image; })
       .catch((error: unknown) => { controller.abort(error); throw error; }),
-    release: () => { signal?.removeEventListener('abort', forwardAbort); },
+    release: () => {
+      signal?.removeEventListener('abort', forwardAbort);
+      // A decoded frame can fail validation while its siblings are still downloading.
+      controller.abort();
+    },
   };
 }
 function spriteRequests(categories: readonly SpriteCategory[]) {
   const slots = categories.flatMap(category => Array.from({ length: spriteSets[category].count }, (_, index) => {
-    const source = reusedFrameSource(category, index) ?? { category, index };
-    const file = banditProportionsFile(source.category, source.index) ?? spriteFiles[source.category](source.index);
+    const file = paletteFile(category, index);
     const retry = category === 'ticketProjectile' && rejectedTicketSheets ? `?retry=${rejectedTicketSheets}` : '';
     return { category, index, url: assetBase + file + retry };
   }));
@@ -270,11 +164,10 @@ function spriteRequests(categories: readonly SpriteCategory[]) {
 
 /** The images of the requested categories, each validated against the manifest frame it was registered with. */
 async function loadCategoryImages({ slots, uniqueUrls }: ReturnType<typeof spriteRequests>, manifest: SpriteManifest, batch: LoadBatch): Promise<Partial<SpriteImages>> {
-  const loadedUnique = await Promise.all(uniqueUrls.map(url => batch.load(url)));
-  const byUrl = new Map(uniqueUrls.map((url, position) => [url, loadedUnique[position]!] as const));
+  const byUrl = new Map(uniqueUrls.map(url => [url, batch.load(url)] as const));
   const images: Partial<SpriteImages> = {};
   await Promise.all(slots.map(async ({ category, index, url }) => {
-    const image = byUrl.get(url)!, frame = manifest[category][index]!;
+    const image = await byUrl.get(url)!, frame = manifest[category][index]!;
     // The registry approves the decoded drawing itself; metadata is never a silent resize of another image.
     // The ticket is a window onto the approved queue illustration. Validate both the
     // sheet and its registered window, just as we validate a standalone frame.
@@ -286,7 +179,7 @@ async function loadCategoryImages({ slots, uniqueUrls }: ReturnType<typeof sprit
       if (category === 'ticketProjectile') rejectedTicketSheets++;
       throw new AssetLoadError('hud:load.poses');
     }
-    (images[category] ??= [])[index] = await costumeImage(image, category, index);
+    (images[category] ??= [])[index] = image;
     // Pre-warp calibrated segment bitmaps during asset load (few slice draws per bitmap, cached for reuse).
     const rawFrame = manifest[category][index]!;
     const warp = angelikaSpriteSegmentWarp(category, index, rawFrame);
@@ -490,7 +383,15 @@ export class FightRenderer {
           this.particles.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 65, life, max: life, color, size: impact ? 3 : 2 });
         }
       }
-      if (event.type === 'hit') this.tags.push({ text: `−${event.power}`, x, y: y - 65, life: .65, color: '#ffb18a' });
+      if (event.type === 'hit') {
+        const label = event.timing ? i18n.t(`hud:canvas.${event.timing}`) : '';
+        const refund = Math.floor(event.guardRestored ?? 0);
+        const guard = refund ? i18n.t('hud:canvas.refund', { amount: refund }) : '';
+        this.tags.push({
+          text: label ? `${label}  −${event.power}${guard}` : `−${event.power}`,
+          x, y: y - 65, life: label ? .9 : .65, color: label ? '#ffe173' : '#ffb18a',
+        });
+      }
       if (event.type === 'block') this.tags.push({ text: i18n.t('hud:canvas.block'), x, y: y - 50, life: .55, color: '#d3d4ed' });
       if (event.type === 'break') this.tags.push({ text: i18n.t('hud:canvas.guardBreak'), x, y: y - 50, life: .8, color: '#ffba85' });
       if (event.type === 'projectile') {

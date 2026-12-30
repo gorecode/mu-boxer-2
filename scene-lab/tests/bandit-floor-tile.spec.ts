@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { pinRoundSeed } from './round-seed.ts';
 import { skipIntro } from './cutscene-input.ts';
 import { duration, winBanditFight } from './gamepad-helpers.ts';
 import { verificationDirectory } from './verification-frames.ts';
@@ -285,6 +286,7 @@ test('named CPU Bandit on non-training stand starts Floor slab from long-range s
   test.setTimeout(180_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1366, height: 768 });
+  await pinRoundSeed(page);
   await loadStand(page, { p1: 'boxer', p2: 'bandit' });
   await arena(page).focus();
   await positionAtGap(page, 935, 'p1');
@@ -498,6 +500,7 @@ test('named `bandit` CPU in Versus CPU seats starts Floor slab on real Versus ho
   test.setTimeout(240_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1366, height: 768 });
+  await pinRoundSeed(page);
   await openVersusCpuP2(page);
   await positionAtGap(page, 935, 'p1');
   await induceCpuFloorTile(page, 'worker', 45_000);

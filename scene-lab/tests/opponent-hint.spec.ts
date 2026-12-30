@@ -1,3 +1,4 @@
+import { pinRoundSeed } from './round-seed.ts';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { scenes } from '../src/scenes.ts';
@@ -71,6 +72,7 @@ for (const lowBlock of [false, true]) {
   test(`Story slide: ${lowBlock ? 'one actionable cue and a clean jab after guard' : 'no invitation during knockdown or getup'}`, async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop', 'keyboard route');
     test.setTimeout(90_000);
+    await pinRoundSeed(page);
     await openStoryFight(page, 'slider', 'en');
     if (lowBlock) {
       await page.keyboard.down('KeyS');
@@ -109,7 +111,7 @@ for (const lowBlock of [false, true]) {
       expect(cues).toEqual(cues.map((_, i) => cues[0] + i * 16));
     } else expect(cues).toEqual([]);
     expect(jab).toBe(lowBlock);
-    expect(await hp(page, 'worker')).toBe(lowBlock ? 81 : 90);
+    expect(await hp(page, 'worker')).toBe(lowBlock ? 171 : 180);
     expect(await hp(page, 'player')).toBe(lowBlock ? 200 : 180);
   });
 }
@@ -363,7 +365,7 @@ for (const difficulty of ['street', 'warmup'] as const) {
       await page.clock.runFor(1800);
       await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
       await expect(page.locator('#player-hp')).toHaveText('200 / 200');
-      await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
+      await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
     });
   }
 }

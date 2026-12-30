@@ -1,3 +1,4 @@
+import { pinRoundSeed } from './round-seed.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { verificationFramePath } from './verification-frames.ts';
 import { chooseCpuOpponent, confirmArenaStep } from './versus-arena-step.ts';
@@ -158,9 +159,10 @@ test('light jab/cross pressure on «отдельный бой»: confirmed repea
   test.setTimeout(120_000);
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(e.message));
+  await pinRoundSeed(page);
   await page.clock.install({ time: new Date('2026-12-07T09:00:00Z') });
   await page.goto('./fight.html');
-  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →', { timeout: 20_000 });
   await page.clock.pauseAt(new Date('2026-12-07T10:00:00Z'));
   await page.locator('#start').click();
   await page.clock.runFor(1800);

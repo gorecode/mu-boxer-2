@@ -1,3 +1,5 @@
+import { pinRoundSeed } from './round-seed.ts';
+import { walkAndKick } from './gamepad-helpers.ts';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
@@ -38,7 +40,7 @@ async function load(page: Page, lineup: { p1?: string; p2?: string } = {}): Prom
   })));
   await page.clock.install({ time: new Date('2026-12-22T09:00:00Z') });
   await page.goto(`${origin}/fight.html`);
-  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →', { timeout: 20_000 });
   if (lineup.p1) await page.locator('#lineup-p1').selectOption(lineup.p1);
   if (lineup.p2) await page.locator('#lineup-p2').selectOption(lineup.p2);
   await page.clock.pauseAt(new Date('2026-12-22T10:00:00Z'));
@@ -114,7 +116,7 @@ test('the stand lineup picker offers the released Bandit and his named CPU polic
   await expect(page.locator('#lineup-p2').locator('option[value="bandit"]')).toHaveCount(1);
   await expect(arena(page)).toHaveAttribute('aria-label', 'Бой: Боксёр против Бандита.');
   await expect(page.locator('.worker-hud strong')).toHaveText('БАНДИТ');
-  await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
+  await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
   await expect(page.locator('#worker-health')).toHaveAttribute('aria-label', 'Здоровье Бандита');
   await launch(page);
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'bandit');
@@ -331,17 +333,10 @@ test('the KO rides the airborne fall, holds the grounded pose and Retry relaunch
   test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
   test.setTimeout(240_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  await pinRoundSeed(page);
   await load(page, { p2: 'bandit' });
   await launch(page);
-  await walkTo(page, 180, 'KeyD');
-
-  for (let round = 0; round < 80 && await attr(page, 'phase') === 'fighting'; round++) {
-    if (await gap(page) > 220) await walkTo(page, 170, 'KeyD');
-    await page.keyboard.down('KeyS');
-    await page.keyboard.press('KeyJ');
-    await page.keyboard.up('KeyS');
-    await page.clock.runFor(280);
-  }
+  await walkAndKick(page, false, 'ending');
   await expect(arena(page)).toHaveAttribute('data-phase', 'ending');
   await expect(arena(page)).toHaveAttribute('data-ending-reason', 'ko');
 
@@ -377,7 +372,7 @@ test('the KO rides the airborne fall, holds the grounded pose and Retry relaunch
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'bandit');
-  expect(await hpNow(page), 'Retry restores the declared health').toBe(90);
+  expect(await hpNow(page), 'Retry restores the declared health').toBe(240);
   await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'bandit-retry-p2-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });

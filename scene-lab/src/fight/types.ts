@@ -108,6 +108,8 @@ interface FightEventData {
   target: 'player' | 'worker'; x: number; y: number; power: number; attack?: Attack; direction?: number; strike?: number;
   /** Present only on the second confirmed hit of a completed Slider jab pair (#948). */
   coda?: boolean;
+  timing?: 'counter' | 'punish';
+  guardRestored?: number;
   /** Present only on `shot` events: the one release of a seat's magazine (#520). */
   shot?: ShotEvent;
   /** Present only on `dog` events: one step of a seat's shepherd summon (#568). */
@@ -1011,7 +1013,13 @@ export interface GetupPolicy { window: number; max: number; getup: number }
 /** `airborne`: falling with a knockdown reaction; `down`: lying until the natural moment; `delay`: lying by choice; `getup`: rising. */
 export interface GetupState { phase: 'airborne' | 'down' | 'delay' | 'getup'; armed: boolean; landing: number | null; deadline: number | null; progress: number }
 export interface Getup { policy: GetupPolicy | null; state: GetupState | null }
+export interface CpuTactics {
+  plan: number; turn: number; live: number; last: Attack | null; resetUntil: number;
+  incoming: number; family: Attack | null; low: boolean; streak: number;
+  expires: number; guardUntil: number; replyUntil: number;
+}
 export interface Fight {
+  tactics: Record<Seat, CpuTactics>;
   phase: Phase; resume: 'countdown' | 'fighting' | 'ending'; difficulty: Difficulty; ending: Ending | null;
   /** Seat composition and controllers; fixed at creation, never changed mid-step. */
   match: MatchConfig;

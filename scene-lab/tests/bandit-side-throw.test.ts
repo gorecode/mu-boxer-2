@@ -258,7 +258,7 @@ function runThrow(b: Branch, options: {
 /* ---------------------------------------------------------------- art/data */
 
 test('Close grab and side throw joins the released Bandit catalog with the measured six-cel clip and rules 168', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 178);
+  assert.equal(RULES_IDENTITY_VERSION, 179);
   assert.ok(ATTACK_IDS.includes('banditSideThrow'));
   assert.deepEqual(BANDIT_ATTACK_IDS, [...ALL_BANDIT_ACTIONS]);
   assert.deepEqual(fighterAttackGrants('bandit'), [...ALL_BANDIT_ACTIONS]);
@@ -945,7 +945,7 @@ test('named policy memory round-trips through snapshot/replay and active Free Pr
   let began: string | null = null;
   for (let i = 0; i < 1200 && began === null; i++) {
     fight.player.hp = fight.player.maxHp;
-    session.stepFrame(input({ block: true, down: true }));
+    session.stepFrame(input({ block: fight.player.guard > 0, down: true }));
     if (fight.worker.action?.kind === 'banditSideThrow') began = fight.worker.action.kind;
   }
   assert.equal(began, 'banditSideThrow', 'active Free Practice CPU runs the side throw');

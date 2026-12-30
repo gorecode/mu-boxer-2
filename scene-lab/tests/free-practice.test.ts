@@ -392,7 +392,7 @@ test('the released Slider trains in every practice role: jabbing trainee, guarde
   step(t, { light: true });
   assert.ok(t.fight.player.action?.kind === 'sliderJabLeft' || t.fight.player.action?.kind === 'sliderJabRight',
     'the Slider trainee starts its own jab');
-  assert.equal(t.fight.player.maxHp, combatData.fighters.dummy.hp, 'the trainee keeps the declared dummy-slot vitals');
+  assert.equal(t.fight.player.maxHp, combatData.fighters.contender.hp, 'the trainee keeps the declared fighter vitals');
   sessionOf(t.fight).dispose();
   const ai = free('boxer', 'slider', 'cpu');
   assert.equal(dummyRecipeSupported('cpu', 'slider'), true, 'the named policy backs the cpu recipe');
@@ -417,7 +417,7 @@ test('the released Angelika trains in every practice role: slapping trainee, gua
   // `light` flag collapses a shared alternation command to the old 'jab' name.
   sessionOf(t.fight).stepFrame({ ...idleFightInput(), events: [{ type: 'press', button: 'light' }] });
   assert.equal(t.fight.player.action?.kind, 'angelikaNearPalm', 'the Angelika trainee starts her own near-hand slap');
-  assert.equal(t.fight.player.maxHp, combatData.fighters.dummy.hp, 'the trainee keeps the declared dummy-slot vitals');
+  assert.equal(t.fight.player.maxHp, combatData.fighters.contender.hp, 'the trainee keeps the declared fighter vitals');
   sessionOf(t.fight).dispose();
   const ai = free('boxer', 'angelika', 'cpu');
   assert.equal(dummyRecipeSupported('cpu', 'angelika'), true, 'the named policy backs the cpu recipe');
@@ -440,7 +440,7 @@ test('the released Grandma trains in every practice role: palm trainee, guarded 
   walkIntoRange(t);
   sessionOf(t.fight).stepFrame({ ...idleFightInput(), events: [{ type: 'press', button: 'light' }] });
   assert.equal(t.fight.player.action?.kind, 'grandmaNearPalm', 'the Grandma trainee starts her own near-hand palm');
-  assert.equal(t.fight.player.maxHp, combatData.fighters.dummy.hp, 'the trainee keeps the declared dummy-slot vitals');
+  assert.equal(t.fight.player.maxHp, combatData.fighters.contender.hp, 'the trainee keeps the declared fighter vitals');
   sessionOf(t.fight).dispose();
   const ai = free('boxer', 'grandma', 'cpu');
   assert.equal(dummyRecipeSupported('cpu', 'grandma'), true, 'the named policy backs the cpu recipe');
@@ -465,7 +465,7 @@ test('the released Bandit trains in every practice role: straight trainee, guard
   // `light` flag collapses a shared alternation command to the old 'jab' name.
   sessionOf(t.fight).stepFrame({ ...idleFightInput(), events: [{ type: 'press', button: 'light' }] });
   assert.equal(t.fight.player.action?.kind, 'banditNearStraight', 'the Bandit trainee starts the near-hand straight');
-  assert.equal(t.fight.player.maxHp, combatData.fighters.dummy.hp, 'the trainee keeps the declared dummy-slot vitals');
+  assert.equal(t.fight.player.maxHp, combatData.fighters.worker.hp, 'the trainee keeps the declared fighter vitals');
   sessionOf(t.fight).dispose();
   const ai = free('boxer', 'bandit', 'cpu');
   assert.equal(dummyRecipeSupported('cpu', 'bandit'), true, 'the named policy backs the cpu recipe');

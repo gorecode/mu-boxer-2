@@ -28,7 +28,7 @@ for (const difficulty of ['warmup', 'street'] as const) {
       cutsceneEntry: difficulty === 'warmup' ? 'natural full opening cutscene duration played to fight' : 'original cutscene loaded then real Space-hold skip',
       banditHpText: await page.locator('#worker-hp').textContent(), playerHpText: await page.locator('#player-hp').textContent(),
       canChargeAtStart: await attr(page, 'worker-can-charge') };
-    await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
+    await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
     await expect(page.locator('#player-hp')).toHaveText('200 / 200');
     expect(await attr(page, 'worker-can-charge')).toBe('1');
     await page.screenshot({ path: path.join(outDir, `${difficulty}-story-fight-start-1366x768-ru.jpg`), type: 'jpeg', quality: 85 });
@@ -36,8 +36,8 @@ for (const difficulty of ['warmup', 'street'] as const) {
     // Real keyboard play: guard incoming threats and land low-strike answers on foot until Bandit loses HP.
     const kd = keyDriver(page);
     const seenActions = new Set<string>();
-    let blocksOrGuards = 0, retaliationHits = 0, lastWhp = 90;
-    for (let i = 0; i < 700 && (await hpWorker(page)) === 90; i++) {
+    let blocksOrGuards = 0, retaliationHits = 0, lastWhp = 240;
+    for (let i = 0; i < 700 && (await hpWorker(page)) === 240; i++) {
       const d = await diag(page);
       if (d.phase !== 'fighting') break;
       if (d.wAct) seenActions.add(d.wAct);
@@ -64,11 +64,11 @@ for (const difficulty of ['warmup', 'street'] as const) {
     Object.assign(record, {
       earlyPlay: {
         seenActions: [...seenActions], guardImpacts: blocksOrGuards, retaliationHits,
-        banditHpAfterEarlyPlay: dAfterPlay.wHp, banditHpDamage: +(90 - dAfterPlay.wHp).toFixed(1),
+        banditHpAfterEarlyPlay: dAfterPlay.wHp, banditHpDamage: +(240 - dAfterPlay.wHp).toFixed(1),
         playerHpAfter: dAfterPlay.pHp,
       },
     });
-    expect(dAfterPlay.wHp, `${difficulty}: real keyboard answers damage Bandit during play`).toBeLessThan(90);
+    expect(dAfterPlay.wHp, `${difficulty}: real keyboard answers damage Bandit during play`).toBeLessThan(240);
 
         if ((await attr(page, 'phase')) === 'fighting') {
       for (let i = 0; i < 600 && (await page.locator('body').getAttribute('data-result')) === ''; i++) await page.clock.runFor(500);
@@ -86,7 +86,7 @@ for (const difficulty of ['warmup', 'street'] as const) {
     await expect(page.locator('body')).toHaveAttribute('data-stage', 'bandit');
     expect(Number(await page.locator('body').getAttribute('data-token'))).toBe(lossToken + 1);
     await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
-    await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
+    await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
     await expect(page.locator('#player-hp')).toHaveText('200 / 200');
     await waitPhase(page, 'fighting');
     await arena(page).focus();

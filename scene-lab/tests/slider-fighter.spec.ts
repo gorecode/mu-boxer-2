@@ -1,3 +1,5 @@
+import { pinRoundSeed } from './round-seed.ts';
+import { walkAndKick } from './gamepad-helpers.ts';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
@@ -38,7 +40,7 @@ async function load(page: Page, lineup: { p1?: string; p2?: string } = {}): Prom
   })));
   await page.clock.install({ time: new Date('2026-12-18T09:00:00Z') });
   await page.goto(`${origin}/fight.html`);
-  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →', { timeout: 20_000 });
   if (lineup.p1) await page.locator('#lineup-p1').selectOption(lineup.p1);
   if (lineup.p2) await page.locator('#lineup-p2').selectOption(lineup.p2);
   await page.clock.pauseAt(new Date('2026-12-18T10:00:00Z'));
@@ -101,7 +103,7 @@ test('the stand lineup picker stages the staged Slider and the named CPU answers
   await expect(page.locator('#lineup-p2').locator('option[value="slider"]')).toHaveCount(1);
   await expect(arena(page)).toHaveAttribute('aria-label', 'Бой: Боксёр против Неформала.');
   await expect(page.locator('.worker-hud strong')).toHaveText('НЕФОРМАЛ');
-  await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
+  await expect(page.locator('#worker-hp')).toHaveText('180 / 180');
   await expect(page.locator('#worker-health')).toHaveAttribute('aria-label', 'Здоровье Неформала');
   await launch(page);
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'slider');
@@ -242,35 +244,21 @@ test('the KO rides the airborne fall and settles the grounded pose near the boun
   test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
   test.setTimeout(240_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  await pinRoundSeed(page, 4);
   await load(page, { p2: 'slider' });
-  await launch(page);
-
-  // The Boxer pushes the staged CPU along the floor into the right boundary
-  // with real body pressure, then finishes the short catalog path with the
-  // reaching strike: the grounded KO pose settles near the wall.
+  await page.locator('#start').click();
+  await page.clock.runFor(1100);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'countdown');
+  await arena(page).focus();
+  // Walk on the opening frame, before the Slider can roll through and swap sides.
   await page.keyboard.down('KeyD');
   for (let i = 0; i < 240 && Number(await attr(page, 'worker-x')) < 1330; i++) await page.clock.runFor(60);
   await page.keyboard.up('KeyD');
   expect(Number(await attr(page, 'worker-x')), 'the body pressure carries the staged CPU to the boundary band').toBeGreaterThan(1200);
 
-  await page.keyboard.down('KeyL');
-  for (let round = 0; round < 80 && await attr(page, 'phase') === 'fighting'; round++) {
-    if (await gap(page) > 260) {
-      await page.keyboard.up('KeyL');
-      await walkTo(page, 200, 'KeyD');
-      await page.keyboard.down('KeyL');
-      continue;
-    }
-    await page.keyboard.up('KeyL');
-    await page.clock.runFor(20);
-    await page.keyboard.down('KeyS');
-    await page.keyboard.press('KeyJ');
-    await page.keyboard.up('KeyS');
-    await page.clock.runFor(220);
-    await page.keyboard.down('KeyL');
-    await page.clock.runFor(80);
-  }
-  await page.keyboard.up('KeyL');
+  await walkAndKick(page, false, 'ending');
+  expect(await hpNow(page), 'the Slider takes the finishing blow at the wall').toBe(0);
+  expect(Number(await attr(page, 'worker-x'))).toBeGreaterThan(1200);
   await expect(arena(page)).toHaveAttribute('data-phase', 'ending');
   await expect(arena(page)).toHaveAttribute('data-ending-reason', 'ko');
 

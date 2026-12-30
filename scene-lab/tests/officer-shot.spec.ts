@@ -1,6 +1,7 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
 import { installPad, type PadWindow } from './gamepad-helpers.ts';
+import { pinRoundSeed } from './round-seed.ts';
 import { harness } from '../browser-harness.ts';
 
 /**
@@ -38,9 +39,11 @@ async function openOfficerSeat(page: Page, withPad = false): Promise<string[]> {
   return errors;
 }
 
-/** Steps past the whole clip and returns whether the holster left the plain idle. */
+/** Observe the first frame after the holster, before an incoming clod can hit. */
 async function holstered(page: Page): Promise<boolean> {
-  await page.clock.runFor(500);
+  for (let frame = 0; frame < 30 && await attr(page, 'player-action') === 'shot'; frame++) {
+    await page.clock.runFor(16);
+  }
   return ['0', '1'].includes(await attr(page, 'player-pose')) && (await attr(page, 'player-action')) === '';
 }
 
@@ -157,6 +160,7 @@ test('the pad reaches the shot through the same chord grammar', async ({ page },
   test.setTimeout(120_000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
+  await pinRoundSeed(page, 2); // The Worker answers the shot with a dirt flick.
   await openOfficerSeat(page, true);
   // The first synthetic press wakes the pad poller; the raw light press it
   // carries is refused for the Officer like any unarmed button.
@@ -178,6 +182,7 @@ test('the pad reaches the shot through the same chord grammar', async ({ page },
   await page.clock.runFor(200);
   await expect(arena(page)).toHaveAttribute('data-player-ammo', '5');
   expect(await holstered(page)).toBe(true);
+  await expect(arena(page)).toHaveAttribute('data-clods', '1');
   expect(errors).toEqual([]);
 });
 

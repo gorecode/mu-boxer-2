@@ -1750,8 +1750,8 @@ test('free practice: the released Angelika stages as trainee and partner with he
   await expect(arena(page)).toHaveAttribute('data-free-dummy', 'angelika');
   await expect(page.locator('.fighter-hud.player-hud strong')).toHaveText('АНЖЕЛИКА');
   await expect(page.locator('.fighter-hud.worker-hud strong')).toHaveText('АНЖЕЛИКА');
-  await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
-  await expect(page.locator('#player-hp')).toHaveText('90 / 90');
+  await expect(page.locator('#worker-hp')).toHaveText('180 / 180');
+  await expect(page.locator('#player-hp')).toHaveText('180 / 180');
   const shots = () => verificationDirectory(test.info(), 'issue-1090');
   await page.screenshot({ path: path.join(shots(), 'release-free-practice-angelika-1366x768-ru.png') });
 
@@ -1808,8 +1808,8 @@ test('free practice: the released Bandit stages as trainee and partner with his 
   await expect(arena(page)).toHaveAttribute('data-free-dummy', 'bandit');
   await expect(page.locator('.fighter-hud.player-hud strong')).toHaveText('БАНДИТ');
   await expect(page.locator('.fighter-hud.worker-hud strong')).toHaveText('БАНДИТ');
-  await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
-  await expect(page.locator('#player-hp')).toHaveText('90 / 90');
+  await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
+  await expect(page.locator('#player-hp')).toHaveText('240 / 240');
   const shots = () => verificationDirectory(test.info(), 'issue-1042');
   await page.screenshot({ path: path.join(shots(), 'release-free-practice-bandit-1366x768-ru.png') });
 
@@ -1865,8 +1865,8 @@ test('free practice: the released Slider stages as trainee and partner with its 
   await expect(arena(page)).toHaveAttribute('data-free-dummy', 'slider');
   await expect(page.locator('.fighter-hud.player-hud strong')).toHaveText('НЕФОРМАЛ');
   await expect(page.locator('.fighter-hud.worker-hud strong')).toHaveText('НЕФОРМАЛ');
-  await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
-  await expect(page.locator('#player-hp')).toHaveText('90 / 90');
+  await expect(page.locator('#worker-hp')).toHaveText('180 / 180');
+  await expect(page.locator('#player-hp')).toHaveText('180 / 180');
 
   await setup.locator('[data-mode=cpu]').click();
   await runTo(() => freeAttr('dummy-mode'), 'cpu');

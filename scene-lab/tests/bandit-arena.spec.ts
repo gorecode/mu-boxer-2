@@ -212,7 +212,7 @@ async function expectReleasedBanditFight(page: Page): Promise<void> {
   await expect(arena(page)).toHaveAttribute('data-arena', 'mfc-manager-office');
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'bandit');
   await expect(page.locator('.worker-hud strong')).toHaveText('БАНДИТ');
-  await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
+  await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
 }

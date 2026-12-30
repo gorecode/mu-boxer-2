@@ -1,3 +1,4 @@
+import { fighterVitals } from '../src/fight/fighters.ts';
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
@@ -42,10 +43,11 @@ for (const humanSeat of ['p1', 'p2'] as const) {
     // Red '9' can human route on this Versus seat: opponent human lowers Bandit below max HP (< half), then real chord heals once.
     await settleBoth(page);
     const meHpId = humanSeat === 'p1' ? 'player' : 'worker';
+    const halfHp = fighterVitals('bandit').hp / 2;
     const lightKey = humanSeat === 'p1' ? 'Digit1' : 'KeyJ';
     for (let i = 0; i < 160; i++) {
       const meHp = await hpBar(page, meHpId);
-      if (meHp < 44) break;
+      if (meHp < halfHp) break;
       const meX = Number(await attr(page, `${meSlot}-x`)), opX = Number(await attr(page, `${otherSlot}-x`));
       if (Math.abs(meX - opX) > 185) await positionHumanGap(page, 160, otherSlot, 16);
       if ((await attr(page, `${otherSlot}-action`)) === '' && (await attr(page, `${otherSlot}-reaction`)) === '') {
@@ -54,7 +56,7 @@ for (const humanSeat of ['p1', 'p2'] as const) {
       await page.clock.runFor(50);
     }
     const hpBeforeCan = await hpBar(page, meHpId);
-    expect(hpBeforeCan, `human ${humanSeat}: opponent keys lowered Bandit below half HP for can route`).toBeLessThan(45);
+    expect(hpBeforeCan, `human ${humanSeat}: opponent keys lowered Bandit below half HP for can route`).toBeLessThan(halfHp);
     await settleBoth(page);
     // Back Bandit out or position with separation so can sequence completes cleanly.
     await positionHumanGap(page, 430, meSlot, 35);

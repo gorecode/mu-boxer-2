@@ -26,7 +26,7 @@ import './style.css';
 type Dispatch = (action: FlowAction) => void;
 type MenuState = Extract<Screen, { kind: 'menu' }>;
 
-const menuArt = `${import.meta.env?.BASE_URL ?? './'}art/worker-wide-v2.webp`;
+const menuArt = `${import.meta.env?.BASE_URL ?? './'}art/boxer-cover.jpg`;
 const publicAsset = (path: string): string => `${import.meta.env?.BASE_URL ?? './'}${path}`;
 
 /** The title screen selection is the focused action <button> or page link, in list order, plus the corner fullscreen control. */
@@ -212,7 +212,7 @@ const MenuScreen = ({
   }, [keyboard, confirmNewGame]);
   return (
     <main className="game-menu" id="menu">
-      <img className="game-menu-art" src={menuArt} alt="" />
+      <img className="game-menu-art" src={menuArt} fetchPriority="high" alt="" />
       <div className="game-menu-scrim" />
       <div className="game-menu-card">
         <h1 className="game-menu-title" lang="ru">

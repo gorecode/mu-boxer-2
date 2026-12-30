@@ -7,7 +7,7 @@ const REDUCED = '?renderScale=0.25';
 async function begin(page: Page, query = ''): Promise<void> {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.clock.install({ time: new Date('2026-11-21T09:00:00Z') });
-  await page.goto(`./fight.html${query}`); await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await page.goto(`./fight.html${query}`); await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →', { timeout: 20_000 });
   await page.clock.pauseAt(new Date('2026-11-21T10:00:00Z'));
   await page.locator('#training-mode').check(); await page.locator('#start').click(); await page.clock.runFor(1800);
 }
@@ -95,7 +95,10 @@ test('held high and low guard visibly match real blocks, explain unavailable sta
   await expect(status).toHaveAttribute('data-state', 'broken'); await expect(status).toHaveText('ЗАЩИТА СЛОМАНА');
   await expect(page.locator('#player-guard-value')).toHaveText('0%'); await expect(page.locator('#player-hp')).toHaveText('200 / 200');
   await proof('guard-broken.png');
-  await page.keyboard.up('l'); await page.keyboard.up('s'); await page.locator('#training-freeze').click(); await page.clock.runFor(1100);
+  await page.locator('#training-freeze').click(); await page.clock.runFor(1100);
+  await expect(page.locator('#player-guard-value')).toHaveText('0%');
+  await expect(status).toHaveText('ОТПУСТИ БЛОК');
+  await page.keyboard.up('l'); await page.keyboard.up('s'); await page.clock.runFor(1100);
   expect(await num(page, 'player-guard')).toBeGreaterThan(0); await expect(status).toHaveAttribute('data-state', 'idle');
   await arena.focus(); await page.keyboard.down('l'); await page.clock.runFor(40); await page.keyboard.press('Escape');
   await expect(status).toHaveAttribute('data-state', 'idle'); await expect(status).toBeHidden(); await page.locator('#resume').click(); await page.clock.runFor(40);

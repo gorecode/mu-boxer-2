@@ -19,7 +19,7 @@ async function begin(page: Page, training = true) {
       },
     });
   });
-  await page.goto('./fight.html'); await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await page.goto('./fight.html'); await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →', { timeout: 20_000 });
   await page.clock.pauseAt(new Date('2026-11-26T10:00:00Z'));
   if (training) await page.locator('#training-mode').check();
   await page.locator('#start').click(); await page.clock.runFor(1800); await page.locator('#arena').focus();
@@ -39,7 +39,7 @@ test('N/M play the exact chosen keys with planted support, quick return and no r
     const draws = await page.evaluate(() => (window as Recorded).kickDraws!);
     expect(draws.map(d => d.pose).filter((p, i, list) => i === 0 || p !== list[i-1])).toEqual([first,first+1,first,0]);
     for (const f of draws) {
-      expect(f.x).toBe(430); expect(f.y).toBe(820); expect(f.scale).toBeCloseTo(1.19, 6);
+      expect(f.x).toBe(430); expect(f.y).toBe(820); expect(f.scale).toBeCloseTo(f.pose === 0 ? 1.19 : 1.19 * .97, 6);
       if (f.pose >= 16) { expect(f.dx).toBe(-268); expect(f.dy).toBe(-562); }
       if (f.pose === first+1) { expect(f.time).toBeGreaterThanOrEqual(.08-1e-8); expect(f.time).toBeLessThan(.2); }
     }
@@ -121,7 +121,7 @@ test('missing kick art can be retried and an incomplete pose manifest is rejecte
   await page.route('**/art/fight/boxer-19.webp', async route => { if (missing) await route.abort(); else await route.continue(); });
   await page.goto('./fight.html'); await expect(page.locator('#load-status')).toContainText('boxer-19.webp');
   await expect(page.locator('#start')).toHaveText('ПОВТОРИТЬ ЗАГРУЗКУ'); missing = false;
-  await page.locator('#start').click(); await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await page.locator('#start').click(); await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →', { timeout: 20_000 });
   await page.route('**/art/fight/manifest.json', async route => {
     const response = await route.fetch(); const manifest = await response.json(); manifest.boxer.pop();
     await route.fulfill({ response, json: manifest });

@@ -4,6 +4,7 @@ import { animatorAttackFamily, animatorOutcomeSetup, drawOffense, offenseOutcome
 import { characterWalkSpeed } from './character.ts';
 import { combatData, RANGED_ATTACK_IDS } from './combat-data.ts';
 import { meleeRoute, type LightHand } from './commands.ts';
+import { answerPressure, resetDistance } from './cpu-tactics.ts';
 import type { CombatContext } from './context.ts';
 import type { CpuPolicy } from './cpu-policy.ts';
 import { difficultyProfiles, type AnimatorOffenseWeights, type AnimatorOutcomeFeedback, type AnimatorPacingProfile } from './difficulty.ts';
@@ -974,6 +975,15 @@ export class AnimatorBrain implements CpuPolicy {
     // undecided threat or the bounded timeout ends it, and the walk-in also ends
     // when its forward movement stops being productive or the target leaves its
     // standing stance. The deadline is fight time, so frozen steps spend none of it.
+    if (ownFree && answerPressure(this.context, this.seat, dt, gap => {
+      const hand = view.hand === 'jab' ? 'animatorLightLeft' : 'animatorLightRight';
+      if (this.threatPending() || !this.gateOpen('close')) return false;
+      if (gap <= animatorReach(this.context, hand)) return this.start(hand, 'close', view);
+      // A blocked long kick leaves the target outside the swipes. Cross that gap in the air.
+      return view.targetRecovering && view.targetStanding && gap <= view.airWheelReach
+        && this.complete('animatorAirWheel') && this.start('animatorAirWheel', 'opening', view);
+    })) return;
+    if (ownFree && memory.lastBite && memory.attackPause > 0 && memory.approach === null && !closing && !this.threatPending() && resetDistance(this.context, this.seat, 'animator', dt)) return;
     const approach = memory.approach;
     if (approach !== null) {
       if (this.threatPending() || s.time > approach.until) memory.approach = null;

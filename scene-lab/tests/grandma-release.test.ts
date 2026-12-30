@@ -34,7 +34,7 @@ function queueStorySession(difficulty: Difficulty): { session: FightSession; s: 
   for (let i = 0; i < 2000 && s.phase !== 'fighting'; i++) session.stepFrame(idleFightInput());
   assert.equal(s.phase, 'fighting', 'the Queue Story round reaches live fighting');
   assert.equal(s.match.p2, 'grandma');
-  assert.equal(s.worker.maxHp, 90, 'Story Grandma keeps her declared dummy-slot vitals');
+  assert.equal(s.worker.maxHp, 180, 'Story Grandma uses contender vitals');
   assert.equal(s.player.maxHp, 200);
   return { session, s };
 }

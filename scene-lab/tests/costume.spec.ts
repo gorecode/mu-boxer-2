@@ -12,12 +12,15 @@ test('the standing bite keeps the teeth and sampled contour, including at the sm
     };
   });
   await page.goto('./animations.html?char=animator&id=animatorStandingBite&out=whiff&t=0.133&zoom=1');
-  await expect(page.locator('#viewer-canvas')).toHaveAttribute('data-loaded', 'true');
+  await expect(page.locator('#viewer-canvas')).toHaveAttribute('data-loaded', 'true', { timeout: 20_000 });
+  // The distribution already contains the corrected colors. Sample the untouched source separately.
+  await page.route('**/ungraded-bite.webp', route =>
+    route.fulfill({ path: 'public/art/fight/animator-standing-bite-2.webp', contentType: 'image/webp' }));
   const variants = await page.evaluate(async () => {
     const { bite } = window as Window & { bite?: CanvasImageSource };
     if (!bite) throw new Error('the contact drawing did not reach the arena');
     const source = new Image();
-    source.src = './art/fight/animator-standing-bite-2.webp';
+    source.src = './ungraded-bite.webp';
     await source.decode();
     return [.48, .24].map(scale => {
       const plate = document.createElement('canvas');

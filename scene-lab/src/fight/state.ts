@@ -122,6 +122,13 @@ export function initialAngelikaMemory(): Fight['angelika'] {
   const ready: AngelikaPolicyMemory = { attackPause: 0, burstUsed: 0, guardedStreak: 0, liveExec: 0, lastKind: null, lastResult: null, heavyPause: 0, sweepPause: 0, hotSetPause: 0, hotSetResponse: 0, hotSetDefeats: 0, shooStreak: 0, seed: 0, rngState: 0, threatExec: 0, threatLevel: null, threatSince: 0, threatDecided: false, threatRespond: false, cueDecisions: 0, markPause: 0, markGuardTime: 0, lastDancePause: 0, lastDanceRead: 0, markUses: 0, markLastAt: -1, markExec: 0, markCaught: null, startAgainPause: 0, startAgainResponse: 0, rushCount: 0, rushWindow: 0, rushReleaseLeft: 0, approachTime: 0, approachLullLeft: 0, starlightPause: 0, starlightUses: 0 };
   return { p1: { ...ready }, p2: { ...ready } };
 }
+export function initialTactics(): Fight['tactics'] {
+  const seat = () => ({
+    plan: 0, turn: 0, live: 0, last: null, resetUntil: 0,
+    incoming: 0, family: null, low: false, streak: 0, expires: 0, guardUntil: 0, replyUntil: 0,
+  });
+  return { p1: seat(), p2: seat() };
+}
 export function createFightState(difficulty: Difficulty = 'street', training = false, match: MatchConfig = legacyMatch(), fighters: FighterRegistry = FIGHTERS): Fight {
   return {
     phase: 'menu', resume: 'countdown', difficulty, ending: null, match,
@@ -150,6 +157,7 @@ export function createFightState(difficulty: Difficulty = 'street', training = f
     dogSummon: initialDogSummonState(),
     cooldowns: initialCooldownState(),
     animator: initialAnimatorMemory(),
+    tactics: initialTactics(),
     slider: initialSliderMemory(),
     bandit: initialBanditMemory(),
     grandma: initialGrandmaMemory(),

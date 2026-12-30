@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { moves } from '../src/fight/moves.ts';
 import { angelikaReaches } from '../src/fight/angelika-brain.ts';
+import { pinRoundSeed } from './round-seed.ts';
 import { skipIntro } from './cutscene-input.ts';
 
 /**
@@ -17,6 +18,7 @@ test('the real service Story host stages Angelika with the named CPU policy in t
   test.skip(info.project.name !== 'desktop', 'story host smoke with clock control');
   test.setTimeout(120_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  await pinRoundSeed(page); // The walk-in opening has a different range from the opening fan.
   await page.clock.install({ time: new Date('2026-12-24T09:00:00Z') });
   await page.clock.pauseAt(new Date('2026-12-24T09:00:00Z'));
   await page.goto(`${host}?difficulty=street&renderScale=0.25`);

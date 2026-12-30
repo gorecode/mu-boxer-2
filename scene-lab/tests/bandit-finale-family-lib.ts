@@ -1,3 +1,4 @@
+import { fighterVitals } from '../src/fight/fighters.ts';
 import type { Page } from '@playwright/test';
 import { moves } from '../src/fight/moves.ts';
 import { skyBellyBoundaries } from '../src/fight/sky-belly.ts';
@@ -67,7 +68,7 @@ async function driveStoryCanStart(page: Page, kd: KeyDriver): Promise<{ d: Diag;
     if (d.wAct === 'banditNineCan') { await kd.releaseAll(); return { d, sawChargeCue }; }
     if (d.phase !== 'fighting' || d.wHp <= 8) { await kd.releaseAll(); return null; }
     const g = Math.abs(d.wx - d.px), toRight = d.wx > d.px;
-    if (d.wHp < 45 && d.canCharge === '1') {
+    if (d.wHp < fighterVitals('bandit').hp * combatData.banditNineCan.cpuHpShare && d.canCharge === '1') {
       const move = new Set<string>();
       if (g < 426) move.add(toRight ? 'KeyA' : 'KeyD');
       else if (g > 464) move.add(toRight ? 'KeyD' : 'KeyA');

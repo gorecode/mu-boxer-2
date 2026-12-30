@@ -326,11 +326,11 @@ test('Boxer close standing hit connects on calibrated Angelika and an ordinary s
       const jabHits = events.filter(e => e.type === 'hit' && e.attack === 'jab');
       if (gap === 177) {
         assert.equal(jabHits.length, 1, `${boxerSeat}: close standing hit lands once`);
-        assert.equal(angelika.hp, 90 - moves.jab.damage, `${boxerSeat}: close standing hit takes jab damage`);
+        assert.equal(angelika.hp, angelika.maxHp - moves.jab.damage, `${boxerSeat}: close standing hit takes jab damage`);
         assert.ok(events.some(e => e.type === 'hit' && e.target === (boxerSeat === 'p1' ? 'worker' : 'player')));
       } else {
         assert.equal(jabHits.length, 0, `${boxerSeat}: ordinary standing hit beyond range misses`);
-        assert.equal(angelika.hp, 90, `${boxerSeat}: far miss deals no damage`);
+        assert.equal(angelika.hp, angelika.maxHp, `${boxerSeat}: far miss deals no damage`);
       }
       round.dispose();
     }

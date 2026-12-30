@@ -1,3 +1,4 @@
+import { pinRoundSeed } from './round-seed.ts';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
@@ -127,13 +128,13 @@ async function idleLossAndRetry(page: Page, outDir: string, meta: StageMeta, dif
   expect(Number(await body(page).getAttribute('data-token')), 'retry launches a fresh fight token').toBe(tokenBefore + 1);
   await waitForFighting(page);
   await expect(page.locator('#player-hp')).toHaveText('200 / 200');
-  await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
+  await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
   await shot(page, outDir, `${difficulty}-bandit-retry-1366x768-ru`);
   return {
     loss, retry: {
       stage: meta.stage, opponent: meta.character, arena: meta.arena, screen: 'fight',
       token: Number(await body(page).getAttribute('data-token')),
-      playerHp: 200, workerHp: 90, phase: 'fighting', sameChapter: true, screenshot: retryFile,
+      playerHp: 200, workerHp: 240, phase: 'fighting', sameChapter: true, screenshot: retryFile,
     },
   };
 }
@@ -141,6 +142,7 @@ async function idleLossAndRetry(page: Page, outDir: string, meta: StageMeta, dif
 async function runCampaign(page: Page, info: TestInfo, difficulty: 'warmup' | 'street'): Promise<void> {
   test.skip(info.project.name !== 'desktop', 'desktop production Story verification');
   test.setTimeout(600_000);
+  await pinRoundSeed(page);
   const outDir = path.dirname(storyEvidencePath(info, `story-${difficulty}.json`));
   mkdirSync(outDir, { recursive: true });
   const errors: string[] = [];

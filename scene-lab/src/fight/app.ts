@@ -1007,7 +1007,10 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     hud.dataset('brickAge', brick ? brick.age.toFixed(3) : '');
     const p = fight.player;
     let guardState = 'idle', guardText = '';
-    if (phase === 'fighting' && p.guard === 0 && p.stun > 0) { guardState = 'broken'; guardText = i18n.t('hud:guardText.broken'); }
+    if (phase === 'fighting' && p.guard === 0) {
+      guardState = 'broken';
+      guardText = fight.held.block && p.stun <= 0 ? i18n.t('hud:guardText.release') : i18n.t('hud:guardText.broken');
+    }
     else if (phase === 'fighting' && p.reaction === 'guard') { guardState = 'impact'; guardText = p.crouch ? i18n.t('hud:guardText.impactLow') : i18n.t('hud:guardText.impactHigh'); }
     else if (phase === 'fighting' && p.blocking) { guardState = p.crouch ? 'low' : 'high'; guardText = p.crouch ? i18n.t('hud:guardText.low') : i18n.t('hud:guardText.high'); }
     else if (phase === 'fighting' && fight.held.block) {

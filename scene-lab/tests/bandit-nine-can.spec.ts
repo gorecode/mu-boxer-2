@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { pinRoundSeed } from './round-seed.ts';
 import { skipIntro } from './cutscene-input.ts';
 import { duration, winBanditFight } from './gamepad-helpers.ts';
 import { verificationDirectory } from './verification-frames.ts';
@@ -301,7 +302,7 @@ async function driveCpuCanStart(page: Page, options: { maxRounds?: number } = {}
           await page.clock.runFor(24);
           elapsedMs += 24;
         }
-      } else if (d.wHp < 45 && d.wCanCharge === '1') {
+      } else if (d.wHp < 120 && d.wCanCharge === '1') {
         // Below threshold but above initial escape band: keep opening separation with dodge-away.
         const move = new Set<string>();
         if (g < 426) move.add(toRight ? 'KeyA' : 'KeyD');
@@ -418,7 +419,7 @@ test('stand at full HP, held guard and held crouch refuse real keyboard chord wi
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1366, height: 768 });
   await loadStand(page, { p1: 'bandit', p2: 'boxer' });
-  expect(await hpNow(page, 'player')).toBe(90);
+  expect(await hpNow(page, 'player')).toBe(240);
   await expect(page.locator('#player-can-charge')).toBeVisible();
   await expect(page.locator('#player-can-charge-label')).toHaveText('БАНКА 9');
   await expect(page.locator('#player-can-charge-value')).toHaveText('1');
@@ -465,12 +466,12 @@ test('Versus two-human p1 facing right: real keyboard heals 8% once at completio
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1366, height: 768 });
   await openVersusTwoHuman(page, 'bandit', 'boxer');
-  await hurtBanditWithRealInput(page, 'player', 76);
+  await hurtBanditWithRealInput(page, 'player', 190);
   await positionAtGap(page, 300, 'p1');
   await settleFree(page, 'player');
   const hpBefore = await hpNow(page, 'player');
-  expect(hpBefore).toBeLessThan(90);
-  expect(hpBefore).toBeGreaterThan(45);
+  expect(hpBefore).toBeLessThan(240);
+  expect(hpBefore).toBeGreaterThan(120);
 
   await keyboardCan(page, 'p1', { backHeld: false });
   await actionBecomes(page, 'player', 'banditNineCan');
@@ -511,7 +512,7 @@ test('Versus two-human p2 facing left: supplied left can cels drawn unflipped (w
   await positionAtGap(page, 280, 'p2');
   await settleFree(page, 'worker');
   const hpBefore = await hpNow(page, 'worker');
-  expect(hpBefore).toBeLessThan(90);
+  expect(hpBefore).toBeLessThan(240);
 
   await keyboardCan(page, 'p2', { backHeld: true });
   await actionBecomes(page, 'worker', 'banditNineCan');
@@ -642,14 +643,14 @@ test('emulated pad relative Forward → Back + Heavy starts Red 9 can at game ca
   await arena(page).focus();
 
   // Officer AI deals real damage from range below max HP.
-  for (let i = 0; i < 1200 && (await hpNow(page, 'player')) >= 90; i++) await page.clock.runFor(20);
+  for (let i = 0; i < 1200 && (await hpNow(page, 'player')) >= 240; i++) await page.clock.runFor(20);
   // Cast immediately once the hit reaction/stun clears (no extra settle tail).
   for (let i = 0; i < 150; i++) {
     if ((await attr(page, 'player-reaction')) === '' && (await attr(page, 'player-action')) === '' && Number(await attr(page, 'player-stun') || '0') <= 0) break;
     await page.clock.runFor(16);
   }
   const hpBefore = await hpNow(page, 'player');
-  expect(hpBefore, 'Officer AI damaged Bandit below max HP through real play').toBeLessThan(90);
+  expect(hpBefore, 'Officer AI damaged Bandit below max HP through real play').toBeLessThan(240);
   expect(hpBefore).toBeGreaterThan(0);
 
   // D-pad relative Forward then relative Back + Heavy (standard button 2) on current facing.
@@ -751,7 +752,7 @@ test('Free Practice: human full HP refused on real chord and active CPU runs nam
   };
 
   await applySetup('bandit', 'boxer', 'idle');
-  expect(await hpNow(page, 'player')).toBe(90);
+  expect(await hpNow(page, 'player')).toBe(240);
   await keyboardCan(page, 'p1');
   await page.clock.runFor(900);
   expect(await attr(page, 'player-action')).not.toBe('banditNineCan');
@@ -799,8 +800,8 @@ test('training moment export/import round-trips spent charge and pending heal to
   await arena(page).focus();
 
   // Worker AI (dummy mode `cpu`) damages Bandit below max HP with real attacks; then switch dummy to idle.
-  for (let i = 0; i < 1200 && (await hpNow(page, 'player')) >= 90; i++) await page.clock.runFor(50);
-  expect(await hpNow(page, 'player')).toBeLessThan(90);
+  for (let i = 0; i < 1200 && (await hpNow(page, 'player')) >= 240; i++) await page.clock.runFor(50);
+  expect(await hpNow(page, 'player')).toBeLessThan(240);
   await page.locator('#training-dummy').selectOption('idle');
   await expect(page.locator('#training-dummy')).toHaveValue('idle');
   await settleFree(page, 'player');
@@ -923,7 +924,7 @@ test('EN charge cue label and six required viewports frame Red 9 can at game cam
   await loadStand(page, { p1: 'bandit', p2: 'officer' }, { locale: 'en' });
   await expect(page.locator('#player-can-charge-label')).toHaveText('9 CAN');
   await expect(page.locator('#player-can-charge')).toBeVisible();
-  for (let i = 0; i < 1200 && (await hpNow(page, 'player')) >= 90; i++) await page.clock.runFor(50);
+  for (let i = 0; i < 1200 && (await hpNow(page, 'player')) >= 240; i++) await page.clock.runFor(50);
   await settleFree(page, 'player');
   await keyboardCan(page, 'p1');
   await actionBecomes(page, 'player', 'banditNineCan');
@@ -947,6 +948,7 @@ test('EN charge cue label and six required viewports frame Red 9 can at game cam
 
 test('real Story finale host runs named CPU Red 9 can at mfc-manager-office and preserves win → epilogue (#1130)', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'production Story route on desktop');
+  await pinRoundSeed(page, 4); // Leave room to finish the fight after deliberately letting the boss heal.
   test.setTimeout(480_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1366, height: 768 });
@@ -1029,13 +1031,13 @@ test('touch panel on mobile project runs real finger Forward → Back + Heavy to
 
   // Officer AI deals real damage from afar (no keyboard used at all); cast immediately after reaction/stun clears
   // so the full 0.58 s sequence completes inside Warmup's post-hit recovery lull.
-  for (let i = 0; i < 1200 && (await hpNow(page, 'player')) >= 90; i++) await page.clock.runFor(20);
+  for (let i = 0; i < 1200 && (await hpNow(page, 'player')) >= 240; i++) await page.clock.runFor(20);
   for (let i = 0; i < 150; i++) {
     if ((await attr(page, 'player-reaction')) === '' && (await attr(page, 'player-action')) === '' && Number(await attr(page, 'player-stun') || '0') <= 0) break;
     await page.clock.runFor(16);
   }
   const hpBefore = await hpNow(page, 'player');
-  expect(hpBefore, 'Officer damaged Bandit below max HP').toBeLessThan(90);
+  expect(hpBefore, 'Officer damaged Bandit below max HP').toBeLessThan(240);
   expect(hpBefore).toBeGreaterThan(0);
 
   const touchChord = async (idBase: number) => {

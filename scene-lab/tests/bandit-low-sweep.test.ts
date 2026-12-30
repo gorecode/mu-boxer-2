@@ -148,7 +148,7 @@ const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 const otherSeat = (b: Branch): 'p1' | 'p2' => b.seat === 'p1' ? 'p2' : 'p1';
 
 test('the crouching Rear Kick sweep joins the catalog on the shared crouched route with the measured sweep tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 178, 'the crouching Rear Kick sweep moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 179, 'the crouching Rear Kick sweep moves the rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('banditLowSweep'), true, 'the crouching sweep is a catalog attack');
   assert.deepEqual(BANDIT_ATTACK_IDS, ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditNineCan', 'banditSideThrow'],
     'the released kit names the standing kit and all four crouching attacks');
@@ -542,7 +542,7 @@ test('a pre-contact hit interrupts the sweep before its active window', () => {
   assert.ok(interruptedAt >= 0 && interruptedAt < move.windup, `the hit lands before the sweep active window (${interruptedAt.toFixed(3)})`);
   assert.equal(sweepHit, false, 'the interrupted sweep never lands its contact');
   assert.equal(b.me.action, null, 'the interruption cancels the sweep action');
-  assert.ok(b.me.hp < combatData.fighters.player.hp, 'the interruption deals its ordinary damage');
+  assert.ok(b.me.hp < b.me.maxHp, 'the interruption deals its ordinary damage');
   assert.equal(b.other.hp, combatData.fighters.player.hp, 'the interrupted sweep deals no damage');
   assert.equal(b.other.reaction, null, 'the interrupted sweep never knocks down');
   b.round.dispose();

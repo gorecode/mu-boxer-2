@@ -233,8 +233,8 @@ const entries: GuideEntry[] = [
     id: 'block', group: 'defense', alternatives: true,
     steps: [{ button: 'block' }, { hold: ['down'], button: 'block' }],
     copy: {
-      ru: { label: 'Блок', use: 'Держи блок стоя от ударов в голову и корпус; с приседом — низкий блок против ударов по ногам и подсечек.', limit: 'Шкала защиты пустеет — блок ломается; удары сверху проходят под низкий блок.' },
-      en: { label: 'Block', use: 'Hold block standing against head and body hits; with crouch it guards legs and sweeps.', limit: 'The guard breaks when its meter empties; overhead hits beat a crouching block.' },
+      ru: { label: 'Блок', use: 'Стой против ударов сверху, присядь против подсечек. Когда защита сломана, отпусти блок.', limit: 'Перебей замах, чтобы вернуть 10 очков защиты. Удар в ответ во время восстановления соперника вернёт 15.' },
+      en: { label: 'Block', use: 'Stand to block overheads and crouch to block sweeps. Release block to recover a broken guard.', limit: 'Interrupt a windup to regain 10 guard. Hit during the opponent’s recovery to regain 15.' },
     },
   },
   {

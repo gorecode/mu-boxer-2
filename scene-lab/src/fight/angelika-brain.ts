@@ -3,6 +3,7 @@ import { requestMelee } from './abilities.ts';
 import { characterWalkSpeed } from './character.ts';
 import { RANGED_ATTACK_IDS } from './combat-data.ts';
 import { lightKindOf } from './commands.ts';
+import { answerPressure, resetDistance } from './cpu-tactics.ts';
 import type { CombatContext } from './context.ts';
 import type { CpuPolicy, PolicyPath } from './cpu-policy.ts';
 import type { Difficulty } from './difficulty.ts';
@@ -1029,6 +1030,10 @@ export class AngelikaBrain implements CpuPolicy {
       this.plant(dt);
       return;
     }
+    if (memory.attackPause <= 0 && answerPressure(this.context, this.seat, dt, gap =>
+      gap <= angelikaReach(this.context, 'angelikaNearPalm') && this.start('angelikaNearPalm'))) return;
+    if (memory.attackPause > 0 && (memory.lastKind === 'angelikaStarlight' || memory.lastKind === 'angelikaHotSet')
+      && resetDistance(this.context, this.seat, 'angelika', dt)) return;
     if (this.considerMark(dt)) return;
     if (this.considerLastDance(dt)) return;
     const recovery = uncancellableLauncherRecovery(this.context, this.seat);
@@ -1053,6 +1058,10 @@ export class AngelikaBrain implements CpuPolicy {
     // Within the neutral Heavy's authored recovery reach the Overhead Crack (#1185)
     // keeps that opening; a crouching or guarding target, wrong range, a live own
     // volley or a failed-volley memory leaves ordinary movement, guard and normals in charge.
+    const read = s.tactics[this.seat];
+    const pattern = (read.plan + read.turn) % 3;
+    const fanOpening = read.turn === 0 && read.plan === 1 && !p.action && s.time >= .35;
+    const approaching = p.walk !== null && Math.abs(p.velocity) > 1 && Math.sign(p.velocity) === Math.sign(me.x - p.x);
     const heavyRecovery = targetRecovering && this.complete('angelikaOverheadCrack')
       && gap <= angelikaReach(this.context, 'angelikaOverheadCrack');
     if (!me.crouch && canStart && !p.crouch && !p.blocking && targetReady
@@ -1061,7 +1070,7 @@ export class AngelikaBrain implements CpuPolicy {
       && memory.hotSetDefeats < pacing.hotSetDefeatLimit
       && gap >= ANGELIKA_HOT_SET_MIN_GAP && gap <= ANGELIKA_HOT_SET_MAX_GAP
       && (p.x - me.x) * me.facing > 0
-      && (targetRecovering || (p.walk !== null && Math.abs(p.velocity) > 1 && Math.sign(p.velocity) === Math.sign(me.x - p.x)))
+      && (targetRecovering || fanOpening || approaching)
       && this.complete('angelikaHotSet')
       && this.context.abilities.allows(s, this.seat, 'angelikaHotSet')
       && this.start('angelikaHotSet')) return;
@@ -1178,6 +1187,10 @@ export class AngelikaBrain implements CpuPolicy {
     const standingMeasure = standingGranted.length > 0
       ? Math.min(...standingGranted.map(kind => reachOf(kind)))
       : 0;
+    if (read.turn >= 2 && memory.rushCount === 0 && memory.heavyPause <= 0 && canStart && !memory.hotSetResponse && !memory.liveExec && !targetAction && !p.reaction && !this.upperLineClosed() && !me.crouch && gap > reach.nearPalm) {
+      if (pattern === 0 && memory.starlightPause <= 0 && this.readySoon('angelikaStarlight', gap, reach.starlight)
+        && this.start('angelikaStarlight')) return;
+    }
     if (canWalk && gap > standingMeasure && !targetRecovering && memory.shooStreak < 2) {
       if (this.walk(dt, p)) return;
     }
