@@ -3,7 +3,7 @@ import { requestMelee } from './abilities.ts';
 import { characterWalkSpeed } from './character.ts';
 import { RANGED_ATTACK_IDS, combatData } from './combat-data.ts';
 import { lightKindOf } from './commands.ts';
-import { answerPressure, resetDistance } from './cpu-tactics.ts';
+import { answerPressure, GRANDMA_SPACING, resetDistance } from './cpu-tactics.ts';
 import type { CombatContext } from './context.ts';
 import type { CpuPolicy, PolicyPath } from './cpu-policy.ts';
 import type { Difficulty } from './difficulty.ts';
@@ -225,14 +225,14 @@ export class GrandmaBrain implements CpuPolicy {
     return true;
   }
 
-  private walk(dt: number, target: { x: number }): boolean {
+  private walk(dt: number, target: { x: number }, step: 'in' | 'out' = 'in'): boolean {
     const s = this.context.state, slot = seatSlot[this.seat], me = s[slot];
     if (!this.context.abilities.declares(s.match[this.seat], 'walk')) return false;
     const direction = Math.sign(target.x - me.x) || me.facing;
     const speed = characterWalkSpeed(s.match[this.seat], this.context.fighters);
     if (!direction || !(speed > 0)) return false;
     return this.context.abilities.request(s, this.seat, 'walk', () => {
-      this.context.fighter(slot).motion.move(direction * speed, dt);
+      this.context.fighter(slot).motion.move((step === 'out' ? -direction : direction) * speed, dt);
     });
   }
 
@@ -486,11 +486,30 @@ export class GrandmaBrain implements CpuPolicy {
     const inTrolleyWrapBand = gap >= GRANDMA_TROLLEY_WRAP_MIN_GAP && gap <= GRANDMA_TROLLEY_WRAP_MAX_GAP;
     const inBoomerangBand = gap >= GRANDMA_BOOMERANG_MIN_GAP && gap <= GRANDMA_BOOMERANG_MAX_GAP;
 
-    // A grounded challenger closing into the close canopy band is answered by
-    // the opening canopy before the ordinary palm mix: once the reuse window is
-    // open, the umbrella meets the advance at the short distance the art covers.
     const read = s.tactics[this.seat];
     const variation = (read.plan + read.turn) % 3;
+    // Only the rear kick has enough recovery left for the tip to reach a blocked attacker.
+    const kickRead = s.difficulty === 'street' && me.blind <= 0 && s.time < read.expires && read.family === 'rearKick';
+    const reply = kickRead && s.time < read.replyUntil;
+    const blockedKick = reply && targetRecovering && targetAction?.result === 'block'
+      && targetAction.exec === read.incoming && targetAction.kind === read.family;
+    const whiffRecovering = targetRecovering && targetAction !== null && !targetAction.connected;
+    const pokeLine = targetStanding && !targetGuarding && (p.x - me.x) * me.facing > 0;
+    const inPokeBand = gap >= GRANDMA_POKE_MIN_GAP && gap <= GRANDMA_POKE_MAX_GAP;
+    const pokeReady = specialReady && inPokeBand;
+    const pokeOpening = blockedKick || whiffRecovering;
+    const rearWallGap = me.facing === 1 ? me.x - combatData.arena.minX : combatData.arena.maxX - me.x;
+
+    // Walking in during the shared cooldown leaves the tip behind the next kick.
+    const keepDistance = kickRead && (read.streak >= 2 || reply
+      || (memory.lastKind === 'grandmaUmbrellaPoke' && memory.lastResult === 'hit'));
+    if (keepDistance && pokeLine && !retreating && !(pokeReady && pokeOpening) && (!targetAction || targetAction.kind === read.family)
+      && gap > quickStandingReach && gap <= GRANDMA_POKE_MAX_GAP && this.readySoon('grandmaUmbrellaPoke', gap, reach.umbrellaPoke)) {
+      if (gap < GRANDMA_SPACING && rearWallGap > 0 && this.walk(dt, p, 'out')) return;
+      this.plant(dt);
+      return;
+    }
+
     if (!targetGuarding && targetStanding && this.targetAdvancing() && inUmbrellaBand
       && specialReady && canStart && this.readySoon('grandmaUmbrellaPop', gap, reach.umbrellaPop)
       && umbrellaReady(s, this.seat)) {
@@ -506,7 +525,6 @@ export class GrandmaBrain implements CpuPolicy {
     // clear line — not holding a guard into which the stool would walk) and with
     // little room left to her own rear wall. A commitment, never a universal escape:
     // it shares the specials' reuse pause and pays its long landing recovery.
-    const rearWallGap = me.facing === 1 ? me.x - combatData.arena.minX : combatData.arena.maxX - me.x;
     const targetFacingLine = Math.sign(p.x - me.x) === me.facing && (p.x - me.x) * me.facing > 0;
     const inStoolBand = gap >= GRANDMA_STOOL_MIN_GAP && gap <= GRANDMA_STOOL_MAX_GAP;
     if (targetStanding && !targetGuarding && targetFacingLine && inStoolBand
@@ -544,15 +562,8 @@ export class GrandmaBrain implements CpuPolicy {
       && !advancing && inTrolleyWrapBand && variation === 1 && memory.lastKind !== 'grandmaTrolleyWrap'
       && trolleyReady(s, this.seat) && this.start('grandmaTrolleyWrap')) return;
 
-    // Umbrella Poke (#1140): grounded standing tip-only mid at medium range,
-    // checking a step or punishing a recovering whiff inside the tip band.
-    // Placed after the short Pop, boxed Stool and mid Flight corridors so their
-    // existing priority is preserved, and before the mounted Trolley Ride answer.
-    const pokeLine = Math.sign(p.x - me.x) === me.facing && (p.x - me.x) * me.facing > 0;
-    const whiffRecovering = targetRecovering && targetAction !== null && !targetAction.connected;
-    const inPokeBand = gap >= GRANDMA_POKE_MIN_GAP && gap <= GRANDMA_POKE_MAX_GAP;
-    if (targetStanding && !targetGuarding && pokeLine && inPokeBand && (advancing || whiffRecovering)
-      && specialReady && canStart && this.readySoon('grandmaUmbrellaPoke', gap, reach.umbrellaPoke)) {
+    if (pokeLine && pokeReady && (advancing || pokeOpening)
+      && canStart && this.readySoon('grandmaUmbrellaPoke', gap, reach.umbrellaPoke)) {
       if (me.crouch) { me.crouch = false; this.plant(dt); return; }
       if (this.start('grandmaUmbrellaPoke')) return;
       this.plant(dt);

@@ -991,8 +991,9 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * or earlier stays rejected.
  * Version 179 changes CPU decisions, roster health, guard recovery and the timing reward.
  * Version 180 changes Street Bandit's spacing against repeated kicks and Ground Wave miss events.
+ * Version 181 changes Street Grandma's spacing and Umbrella Poke replies after repeated kicks.
  */
-export const RULES_IDENTITY_VERSION = 180;
+export const RULES_IDENTITY_VERSION = 181;
 
 export interface RulesIdentity { version: number; digest: string }
 

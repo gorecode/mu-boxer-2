@@ -7,12 +7,14 @@ import type { Attack } from './moves.ts';
 import { opponentSeat, seatSlot } from './state.ts';
 import type { Fight, Seat } from './types.ts';
 
+export const GRANDMA_SPACING = 540;
+
 const footwork = {
   worker:   { range: 390, reset: .38, burst: 2 },
   officer:  { range: 650, reset: .54, burst: 1 },
   animator: { range: 440, reset: .54, burst: 3 },
   slider:   { range: 430, reset: .29, burst: 2 },
-  grandma:  { range: 540, reset: .57, burst: 2 },
+  grandma:  { range: GRANDMA_SPACING, reset: .57, burst: 2 },
   angelika: { range: 570, reset: .56, burst: 2 },
   bandit:   { range: 300, reset: .26, burst: 3 },
 } satisfies Record<CpuPolicyKey, { range: number; reset: number; burst: number }>;

@@ -34,6 +34,7 @@ import {
   UMBRELLA_POKE_POSE_GRIPS, UMBRELLA_POKE_TRACK, UMBRELLA_PROPS, UMBRELLA_ACTION_IDS, isUmbrellaAction,
   resetUmbrellaState, setUmbrellaAvailability, umbrellaPropForFighter, umbrellaReady,
 } from '../src/fight/umbrella.ts';
+import { readContact } from '../src/fight/cpu-tactics.ts';
 import { policyPaths } from '../src/fight/cpu-policy.ts';
 import { stageById } from '../src/game/route.ts';
 import { rowTouchActions, versusCommand, versusEntryName, versusGuideEntries } from '../src/game/versus-guide.ts';
@@ -240,7 +241,7 @@ test('Umbrella Poke joins the catalog, Grandma grant and policy with the shared 
   assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaLowTumble', 'grandmaTrolleyWrap', 'grandmaUmbrellaFlight', 'grandmaUmbrellaPoke', 'grandmaUmbrellaBoomerang']);
   assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaTrolleyWrap', 'grandmaLowTumble', 'grandmaUmbrellaFlight', 'grandmaUmbrellaPoke', 'grandmaUmbrellaBoomerang']);
   assert.equal(FIGHTERS.descriptor('grandma').art.poses, GRANDMA_POSE_REGISTRATION);
-  assert.equal(RULES_IDENTITY_VERSION, 180);
+  assert.equal(RULES_IDENTITY_VERSION, 181);
   assert.deepEqual(meleeRoute('grandmaUmbrellaPoke'), { stance: 'standing', entry: 'standalone', transition: 'hold' });
   assert.equal(RANGED_ATTACK_IDS.includes('grandmaUmbrellaPoke'), false, 'tip strike is melee, not a projectile');
   assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('grandmaUmbrellaPoke')), false);
@@ -637,6 +638,70 @@ test('the tip-only mid thrust hits once at medium range, misses shaft-only overl
   assert.equal(overlapsAt(520), true, 'medium-range target meets the tip zone');
   assert.equal(overlapsAt(760), false, 'far target stays outside the tip zone');
   ctx.round.dispose();
+});
+
+function blockedKicks(f: AiFixture, count = 2): void {
+  for (let exec = 1; exec <= count; exec++) readContact(f.state, f.seat, 'rearKick', exec, false, true);
+  f.state.actionSeq = count;
+  f.target.action = { kind: 'rearKick', time: .23, connected: true, result: 'block', exec: count, contacts: [0] };
+}
+
+test('Street Grandma punishes a repeated blocked rear kick with the normal tip, startup and cooldown', () => {
+  for (const seat of ['p1', 'p2'] as const) {
+    for (const gap of [GRANDMA_POKE_MIN_GAP - 1, GRANDMA_POKE_MIN_GAP, 500, GRANDMA_POKE_MAX_GAP, GRANDMA_POKE_MAX_GAP + 1]) {
+      const f = grandmaFight(seat, gap, { onLeft: seat === 'p1' });
+      blockedKicks(f);
+      aiStep(f, idle());
+      const inBand = gap >= GRANDMA_POKE_MIN_GAP && gap <= GRANDMA_POKE_MAX_GAP;
+      assert.equal(f.grandma.action?.kind === 'grandmaUmbrellaPoke', inBand, seat + ' at ' + gap);
+      if (gap === 500) {
+        assert.equal(f.grandma.action?.time, 0);
+        const events: FightEvent[] = [];
+        for (let tick = 0; tick < 100; tick++) events.push(...aiStep(f, idle()));
+        const hits = events.filter(e => e.attack === 'grandmaUmbrellaPoke' && e.type === 'hit');
+        assert.equal(hits.length, 1);
+        assert.equal(hits[0]!.timing, 'punish');
+        assert.ok(f.state.grandma[seat].specialPause > 0);
+      }
+      f.session.dispose();
+    }
+  }
+});
+
+test('the tip reply needs a fresh matching block in recovery and an available umbrella', () => {
+  const cases: Record<string, (f: AiFixture) => void> = {
+    active: f => { f.target.action!.time = .12; },
+    hit: f => { f.target.action!.result = 'hit'; },
+    stale: f => { f.target.action!.exec = ++f.state.actionSeq; },
+    other: f => { f.target.action!.kind = 'leadKick'; },
+    expired: f => { f.state.tactics[f.seat].expires = f.state.time; },
+    closed: f => { f.state.tactics[f.seat].replyUntil = f.state.time; },
+    blind: f => { f.grandma.blind = .3; },
+    away: f => { setUmbrellaAvailability(f.state, f.seat, 'away'); },
+    cooldown: f => { f.state.grandma[f.seat].specialPause = 1; },
+  };
+  for (const seat of ['p1', 'p2'] as const) {
+    for (const [label, change] of Object.entries(cases)) {
+      const f = grandmaFight(seat, 500);
+      blockedKicks(f);
+      change(f);
+      const x = f.grandma.x;
+      aiStep(f, idle());
+      assert.notEqual(f.grandma.action?.kind, 'grandmaUmbrellaPoke', seat + ': ' + label);
+      if (label === 'cooldown') assert.ok(f.grandma.x < x, 'step back for the next tip');
+      f.session.dispose();
+    }
+    const denied = { registry: withoutGrant('grandma-no-poke', ['grandmaUmbrellaPoke']), id: 'grandma-no-poke' };
+    for (const [f, count] of [
+      [grandmaFight(seat, 500), 1], [grandmaFight(seat, 500, denied), 2],
+      [grandmaFight(seat, 500, { difficulty: 'warmup' }), 4],
+    ] as const) {
+      blockedKicks(f, count);
+      aiStep(f, idle());
+      assert.notEqual(f.grandma.action?.kind, 'grandmaUmbrellaPoke');
+      f.session.dispose();
+    }
+  }
 });
 
 test('the named production grandma policy starts Poke in its tip band for a step or whiff, keeps readable recovery, and preserves priorities and alternatives', () => {
