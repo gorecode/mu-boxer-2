@@ -48,9 +48,9 @@ async function frames(page: Page, count = 3): Promise<void> {
 
 async function padPress(page: Page, slot: number, index: number): Promise<void> {
   await setButton(page, slot, index, true);
-  await page.waitForTimeout(80);
+  await frames(page, 4);
   await setButton(page, slot, index, false);
-  await page.waitForTimeout(80);
+  await frames(page, 4);
 }
 
 async function installPads(page: Page, count: number): Promise<void> {
