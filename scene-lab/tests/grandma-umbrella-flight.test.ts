@@ -715,6 +715,7 @@ test('the named production grandma policy starts a legal relocation under pressu
     const open = grandmaFight(seat, 600, { onLeft: seat === 'p1' });
     open.grandma.x = 800; open.target.x = seat === 'p1' ? 1400 : 200;
     open.grandma.facing = seat === 'p1' ? 1 : -1; open.target.facing = -open.grandma.facing as 1 | -1;
+    open.state.tactics[seat].plan = 1;
     primeAdvancing(open);
     let openFlight = false;
     for (let i = 0; i < 20 && !openFlight; i++) { aiStep(open, targetWalkToward(open)); openFlight = kindOf(open.grandma) === 'grandmaUmbrellaFlight'; }
@@ -729,6 +730,7 @@ test('the named production grandma policy starts a legal relocation under pressu
     // A grounded challenger pinned on the arena wall inside the band triggers the relocation.
     const pinned = grandmaFight(seat, 620, { onLeft: false, casterX: 835 });
     assert.equal(pinned.target.x, combatData.arena.minX);
+    pinned.state.tactics[seat].plan = 1;
     let pinnedFlight = false;
     for (let i = 0; i < 10 && !pinnedFlight; i++) { aiStep(pinned, idle()); pinnedFlight = kindOf(pinned.grandma) === 'grandmaUmbrellaFlight'; }
     assert.equal(pinnedFlight, true, `${seat}: wall-pinned challenger in the band triggers flight`);

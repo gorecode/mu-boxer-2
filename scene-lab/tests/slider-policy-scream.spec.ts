@@ -1,3 +1,4 @@
+import { pinRoundSeed } from './round-seed.ts';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
@@ -25,7 +26,7 @@ async function load(page: Page): Promise<void> {
   })));
   await page.clock.install({ time: new Date('2026-12-19T09:00:00Z') });
   await page.goto(`${origin}/fight.html`);
-  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →', { timeout: 20_000 });
   await page.locator('#lineup-p1').selectOption('boxer');
   await page.locator('#lineup-p2').selectOption('slider');
   await page.clock.pauseAt(new Date('2026-12-19T10:00:00Z'));
@@ -43,6 +44,7 @@ test('the DEV CPU Slider catches a human walk-in with the scream on the fight ca
   test.setTimeout(120_000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
+  await pinRoundSeed(page);
   await load(page);
   await launch(page);
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'slider');

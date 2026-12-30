@@ -1,3 +1,4 @@
+import { pinRoundSeed } from './round-seed.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { arena, openStoryFight, seedSettings, waitPhase } from './bandit-finale-helpers.ts';
 import { installPad, press, winBanditFight, type PadWindow } from './gamepad-helpers.ts';
@@ -61,6 +62,7 @@ test('Story slide lesson follows a visible knee slide, uses live bindings and ke
   const size = touch ? { width: 568, height: 320 } : { width: 1366, height: 768 };
   await page.setViewportSize(size);
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await pinRoundSeed(page);
   const poses: string[] = [];
   page.on('request', request => {
     if (/slider-knee-slide-[01]\.webp/.test(request.url())) poses.push(request.url());
@@ -150,7 +152,7 @@ test('Story slide lesson follows a visible knee slide, uses live bindings and ke
   await page.clock.runFor(128);
   await expect(ring).toHaveAttribute('data-player-action', 'jab');
   await expect(page.locator('#player-hp')).toHaveText('200 / 200');
-  await expect(page.locator('#worker-hp')).toHaveText('81 / 90');
+  await expect(page.locator('#worker-hp')).toHaveText('171 / 180');
 });
 
 test('Story verdict keeps the advice, live score and actions usable through rotation and zoom', async ({ page }, info) => {

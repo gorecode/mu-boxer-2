@@ -14,10 +14,9 @@ import { FOLDER_PAPER, FOLDER_PAPER_BURST, FOLDER_PROP, FOLDER_SHAPES, folderHel
 import { screamWaveCrosses } from './scream-wave.ts';
 import { folderFlightSeconds } from './folder.ts';
 import { drawSpriteDraw, publicAssetUrl, warmSpriteSegmentWarp } from './presentation.ts';
-import { costumeImage } from './costume.ts';
 import { ARENAS, type ArenaId, type ArenaRegistry, type RegisteredArena } from './arenas.ts';
 import { bindReusedSpriteFrames, spriteCategories, spriteSets, type SpriteCategory, type SpriteManifest } from './sprite-sets.ts';
-import { spriteFile } from './sprite-files.ts';
+import { paletteFile } from './sprite-files.ts';
 import { fightArtManifest } from './bandit-proportions.ts';
 import { i18n } from '../i18n/index.ts';
 import { shotTrailLength } from './shot-tracer.ts';
@@ -145,14 +144,18 @@ function loadBatch(signal?: AbortSignal, onProgress?: () => void): LoadBatch {
   return {
     signal: controller.signal,
     load: (url: string) => loadImage(url, controller.signal)
-      .then((image) => { onProgress?.(); return image; })
+      .then((image) => { if (!controller.signal.aborted) onProgress?.(); return image; })
       .catch((error: unknown) => { controller.abort(error); throw error; }),
-    release: () => { signal?.removeEventListener('abort', forwardAbort); },
+    release: () => {
+      signal?.removeEventListener('abort', forwardAbort);
+      // A decoded frame can fail validation while its siblings are still downloading.
+      controller.abort();
+    },
   };
 }
 function spriteRequests(categories: readonly SpriteCategory[]) {
   const slots = categories.flatMap(category => Array.from({ length: spriteSets[category].count }, (_, index) => {
-    const file = spriteFile(category, index);
+    const file = paletteFile(category, index);
     const retry = category === 'ticketProjectile' && rejectedTicketSheets ? `?retry=${rejectedTicketSheets}` : '';
     return { category, index, url: assetBase + file + retry };
   }));
@@ -161,11 +164,8 @@ function spriteRequests(categories: readonly SpriteCategory[]) {
 
 /** The images of the requested categories, each validated against the manifest frame it was registered with. */
 async function loadCategoryImages({ slots, uniqueUrls }: ReturnType<typeof spriteRequests>, manifest: SpriteManifest, batch: LoadBatch): Promise<Partial<SpriteImages>> {
-  // Start grading as each drawing arrives, without waiting for the slowest
-  // download or retaining a whole roster of intermediate canvases at once.
   const byUrl = new Map(uniqueUrls.map(url => [url, batch.load(url)] as const));
   const images: Partial<SpriteImages> = {};
-  const prepared = new Map<string, Promise<HTMLImageElement>>();
   await Promise.all(slots.map(async ({ category, index, url }) => {
     const image = await byUrl.get(url)!, frame = manifest[category][index]!;
     // The registry approves the decoded drawing itself; metadata is never a silent resize of another image.
@@ -179,18 +179,12 @@ async function loadCategoryImages({ slots, uniqueUrls }: ReturnType<typeof sprit
       if (category === 'ticketProjectile') rejectedTicketSheets++;
       throw new AssetLoadError('hud:load.poses');
     }
-    let pending = prepared.get(url);
-    if (!pending) {
-      pending = costumeImage(image, category, index, import.meta.env?.PROD);
-      prepared.set(url, pending);
-    }
-    const drawable = await pending;
-    (images[category] ??= [])[index] = drawable;
+    (images[category] ??= [])[index] = image;
     // Pre-warp calibrated segment bitmaps during asset load (few slice draws per bitmap, cached for reuse).
     const rawFrame = manifest[category][index]!;
     const warp = angelikaSpriteSegmentWarp(category, index, rawFrame);
     if (warp) {
-      warmSpriteSegmentWarp(drawable, calibrateFighterFrame('angelika', rawFrame, category, index), warp);
+      warmSpriteSegmentWarp(image, calibrateFighterFrame('angelika', rawFrame, category, index), warp);
     }
   }));
   if (batch.signal.aborted) throw abortReason(batch.signal);

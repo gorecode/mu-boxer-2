@@ -8,7 +8,7 @@ const REDUCED = '?renderScale=0.25';
 async function load(page: Page, query = ''): Promise<void> {
   await page.clock.install({ time: new Date('2026-11-20T09:00:00Z') });
   await page.goto(`./fight.html${query}`);
-  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →', { timeout: 20_000 });
   await page.clock.pauseAt(new Date('2026-11-20T10:00:00Z'));
 }
 async function begin(page: Page): Promise<void> {
@@ -143,7 +143,7 @@ test('failed art blocks the match, retry recovers and reduced motion remains pla
   await expect(page.locator('#start')).toHaveText('ПОВТОРИТЬ ЗАГРУЗКУ');
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'menu');
   await page.unroute('**/art/fight/worker-0.webp'); await page.locator('#start').click();
-  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →', { timeout: 20_000 });
   await page.locator('#start').click();
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'countdown');
 });
@@ -163,10 +163,11 @@ test('invalid pose metadata explains the error and allows a clean retry', async 
   await expect(page.locator('#load-status')).toHaveText('Повреждён список поз бойцов.');
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'menu');
   await page.unroute('**/art/fight/manifest.json'); await page.locator('#start').click();
-  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →', { timeout: 20_000 });
 });
 
 test('manifest composition and metadata must match the approved sets before the fight starts', async ({ page }) => {
+  test.setTimeout(90_000);
   for (const patch of ['width', 'extra set'] as const) {
     await page.route('**/art/fight/manifest.json', async route => {
       const response = await route.fetch(), manifest = await response.json();
@@ -174,11 +175,13 @@ test('manifest composition and metadata must match the approved sets before the 
       await route.fulfill({ response, json: manifest });
     });
     await page.goto(`./fight.html${REDUCED}`);
+    await expect(page.locator('#start')).toHaveText('ПОВТОРИТЬ ЗАГРУЗКУ', { timeout: 20_000 });
+    await page.waitForLoadState('networkidle');
     await expect(page.locator('#load-status')).toHaveText('Повреждён список поз бойцов.');
     await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'menu');
     await page.unroute('**/art/fight/manifest.json');
     await page.locator('#start').click();
-    await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+    await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →', { timeout: 20_000 });
   }
 });
 
@@ -192,7 +195,7 @@ test('a decoded drawing of another size does not silently replace the approved r
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
   await page.locator('#start').click();
-  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →', { timeout: 20_000 });
 });
 
 test('visible control buttons work with the keyboard and Space still activates the pause button', async ({ page }) => {

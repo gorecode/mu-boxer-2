@@ -111,6 +111,14 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   angelikaHotSetSpikes: index => index === 0 ? 'vfx/angelika-hot-set-short.webp' : index === 1 ? 'vfx/angelika-hot-set-silver.webp' : 'vfx/angelika-hot-set-warm.webp',
 };
 
+// Certified clips retain their original URLs for the art ledger.
+export function paletteFile(category: SpriteCategory, index: number): string {
+  const { category: source, index: pose } = reusedFrameSource(category, index) ?? { category, index };
+  const certified = (source === 'sliderEncore' && pose > 0) || source === 'sliderStandingKnee' || source === 'sliderJumpingKnee'
+    || source === 'sliderKneeSlide' || source === 'sliderDoublePlunge';
+  return (certified ? 'graded-' : '') + spriteFile(category, index);
+}
+
 export function spriteFile(category: SpriteCategory, index: number): string {
   const source = reusedFrameSource(category, index) ?? { category, index };
   return banditProportionsFile(source.category, source.index) ?? spriteFiles[source.category](source.index);

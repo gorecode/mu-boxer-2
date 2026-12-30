@@ -1,3 +1,4 @@
+import { pinRoundSeed } from './round-seed.ts';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
@@ -197,6 +198,7 @@ test('Story Underpass keeps Slider heads and cues below the HUD at 1366×768 and
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
 
+  await pinRoundSeed(page);
   for (const viewport of [{ width: 1366, height: 768 }, { width: 1024, height: 768 }] as const) {
     await page.setViewportSize(viewport);
     await openStory(page);
@@ -241,7 +243,7 @@ test('Story Underpass keeps Slider heads and cues below the HUD at 1366×768 and
 test('Story Underpass camera stays smooth through the scream, slide and knockdown recovery', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'desktop Story framing');
   await page.setViewportSize({ width: 1366, height: 768 });
-  await page.addInitScript(() => { Math.random = () => .5; });
+  await pinRoundSeed(page);
   await openStory(page, { difficulty: 'street' });
   const actions = new Set<string>();
   const reactions = new Set<string>();

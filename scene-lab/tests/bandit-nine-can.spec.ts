@@ -465,7 +465,7 @@ test('Versus two-human p1 facing right: real keyboard heals 8% once at completio
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1366, height: 768 });
   await openVersusTwoHuman(page, 'bandit', 'boxer');
-  await hurtBanditWithRealInput(page, 'player', 76);
+  await hurtBanditWithRealInput(page, 'player', 190);
   await positionAtGap(page, 300, 'p1');
   await settleFree(page, 'player');
   const hpBefore = await hpNow(page, 'player');

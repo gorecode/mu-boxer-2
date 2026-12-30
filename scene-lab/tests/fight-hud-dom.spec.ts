@@ -152,7 +152,7 @@ test('hud write accounting stays proportional to displayed changes', async ({ pa
 
   // Countdown window: update() runs every frame while only the callout threshold moves.
   release();
-  await expect.poll(async () => (await state(page)).ready).toBe(1);
+  await expect.poll(async () => (await state(page)).ready, { timeout: 20_000 }).toBe(1);
   await expect.poll(async () => (await state(page)).phase).toBe('countdown');
   const countdownBefore = await stats(page);
   await page.clock.runFor(1200);
@@ -228,7 +228,7 @@ test('stable hud frames make no pointless DOM writes', async ({ page }, info) =>
 
   // Countdown: update() runs each frame; the only expected write is the callout threshold.
   release();
-  await expect.poll(async () => (await state(page)).ready).toBe(1);
+  await expect.poll(async () => (await state(page)).ready, { timeout: 20_000 }).toBe(1);
   await expect.poll(async () => (await state(page)).phase).toBe('countdown');
   // Steady countdown frames must not write; the first fighting frame legitimately
   // does. Step in fixed slices and stop before that frame, so a busy shard cannot

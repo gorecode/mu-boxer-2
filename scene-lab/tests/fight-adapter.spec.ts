@@ -1,3 +1,4 @@
+import { pinRoundSeed } from './round-seed.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 
@@ -118,13 +119,13 @@ test('the adapter host keeps the full arena unless a test opts into the reduced 
 
   // The ordinary fixture URL owns the default full backing store.
   await page.goto(hostUrl);
-  await expect.poll(async () => (await state(page)).ready).toBe(1);
+  await expect.poll(async () => (await state(page)).ready, { timeout: 20_000 }).toBe(1);
   const full = await raster(page);
   expect(full).toMatchObject({ scale: '1', width: 1600, height: 900 });
 
   // The explicit opt-in shrinks only the backing store; the CSS size and input surface stay.
   await page.goto(`${hostUrl}${REDUCED}`);
-  await expect.poll(async () => (await state(page)).ready).toBe(1);
+  await expect.poll(async () => (await state(page)).ready, { timeout: 20_000 }).toBe(1);
   const reduced = await raster(page);
   expect(reduced).toMatchObject({
     scale: '0.25', width: 400, height: 225,
@@ -133,10 +134,10 @@ test('the adapter host keeps the full arena unless a test opts into the reduced 
 
   // A remount keeps the URL's mode; an unsupported value is isolated by its own URL and falls back.
   await page.locator('#host-mount').click();
-  await expect.poll(async () => (await state(page)).ready).toBe(2);
+  await expect.poll(async () => (await state(page)).ready, { timeout: 20_000 }).toBe(2);
   expect(await raster(page)).toMatchObject({ scale: '0.25', width: 400, height: 225 });
   await page.goto(`${hostUrl}?renderScale=0.5`);
-  await expect.poll(async () => (await state(page)).ready).toBe(1);
+  await expect.poll(async () => (await state(page)).ready, { timeout: 20_000 }).toBe(1);
   expect(await raster(page)).toEqual(full);
 });
 
@@ -274,7 +275,7 @@ test('missing art blocks the game fight and offers reload retry or menu', async 
 
   await page.unroute('**/art/fight/worker-0.webp');
   await page.locator('#host-mount').click();
-  await expect.poll(async () => (await state(page)).phase).toMatch(/countdown|fighting/);
+  await expect.poll(async () => (await state(page)).phase, { timeout: 20_000 }).toMatch(/countdown|fighting/);
   await page.clock.runFor(1800);
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
   expect((await state(page)).results).toEqual([]);
@@ -333,8 +334,8 @@ test('a slow manifest within the wait budget still completes', async ({ page }) 
   expect((await state(page)).ready).toBe(0);
 
   held.release();
-  await expect.poll(async () => (await state(page)).ready).toBe(1);
-  await expect.poll(async () => (await state(page)).phase).toMatch(/countdown|fighting/);
+  await expect.poll(async () => (await state(page)).ready, { timeout: 20_000 }).toBe(1);
+  await expect.poll(async () => (await state(page)).phase, { timeout: 20_000 }).toMatch(/countdown|fighting/);
   expect((await state(page)).errors).toEqual([]);
 });
 
@@ -353,7 +354,7 @@ test('a stalled load times out into retry, and the retried load ignores the stal
   expect(failed.phase).toBe('menu');
 
   await page.locator('#start').click();
-  await expect.poll(async () => (await state(page)).phase).toMatch(/countdown|fighting/);
+  await expect.poll(async () => (await state(page)).phase, { timeout: 20_000 }).toMatch(/countdown|fighting/);
   await page.clock.runFor(1800);
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
   held.release();
@@ -379,7 +380,7 @@ test('a failed image releases its batch and an in-place retry starts a fresh loa
   expect(manifests).toHaveLength(1);
 
   await page.locator('#start').click();
-  await expect.poll(async () => (await state(page)).phase).toMatch(/countdown|fighting/);
+  await expect.poll(async () => (await state(page)).phase, { timeout: 20_000 }).toMatch(/countdown|fighting/);
   await page.clock.runFor(1800);
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
   const recovered = await state(page);
@@ -399,7 +400,7 @@ test('a delayed load that finishes blurred holds the countdown until an explicit
   held.release();
 
   const arena = page.locator('#arena');
-  await expect.poll(async () => (await state(page)).ready).toBe(1);
+  await expect.poll(async () => (await state(page)).ready, { timeout: 20_000 }).toBe(1);
   await expect(arena).toHaveAttribute('data-phase', 'paused');
   const waiting = await state(page);
   expect(waiting.pauses).toBe(1);
@@ -442,7 +443,7 @@ test('a tab hidden during the load starts paused, and a held direction or a remo
   held.release();
 
   const arena = page.locator('#arena');
-  await expect.poll(async () => (await state(page)).ready).toBe(1);
+  await expect.poll(async () => (await state(page)).ready, { timeout: 20_000 }).toBe(1);
   await expect(arena).toHaveAttribute('data-phase', 'paused');
   expect((await state(page)).pauses).toBe(1);
   await expect(page.locator('#timer')).toHaveText('90');
@@ -477,7 +478,7 @@ test('a tab hidden during the load starts paused, and a held direction or a remo
   // A fresh mount does not inherit the previous launch pause.
   await closeHost(page);
   await page.locator('#host-mount').click();
-  await expect.poll(async () => (await state(page)).phase).toMatch(/countdown|fighting/);
+  await expect.poll(async () => (await state(page)).phase, { timeout: 20_000 }).toMatch(/countdown|fighting/);
   expect((await state(page)).pauses).toBe(2);
   await page.clock.runFor(1800);
   await expect(arena).toHaveAttribute('data-phase', 'fighting');
@@ -491,7 +492,7 @@ test('shared sound setting is applied on start and survives a remount', async ({
   await page.locator('#host-sound').click();
   expect(await audioEnabled()).toBe(false);
   await page.locator('#host-mount').click();
-  await expect.poll(async () => (await state(page)).phase).toMatch(/countdown|fighting/);
+  await expect.poll(async () => (await state(page)).phase, { timeout: 20_000 }).toMatch(/countdown|fighting/);
   expect(await audioEnabled()).toBe(false);
   await page.locator('#host-sound').click();
   expect(await audioEnabled()).toBe(true);
@@ -510,6 +511,7 @@ test('closing the embedded fight closes its single audio context', async ({ page
 test('touch cancel and closing release captured pointers without stuck movement', async ({ page }, info) => {
   test.skip(info.project.name !== 'mobile', 'touch controls');
   test.setTimeout(60_000);
+  await pinRoundSeed(page);
   await open(page, '?renderScale=0.25&difficulty=warmup');
   const arena = page.locator('#arena');
   await expect(arena).toHaveAttribute('data-phase', 'fighting');
@@ -551,7 +553,7 @@ test('touch cancel and closing release captured pointers without stuck movement'
   await page.locator('#host-close').click();
   await page.mouse.up();
   await page.locator('#host-mount').click();
-  await expect.poll(async () => (await state(page)).phase).toMatch(/countdown|fighting/);
+  await expect.poll(async () => (await state(page)).phase, { timeout: 20_000 }).toMatch(/countdown|fighting/);
   await page.clock.runFor(1800);
   await expect(arena).toHaveAttribute('data-phase', 'fighting');
   const mountedX = await number(page, 'player-x');

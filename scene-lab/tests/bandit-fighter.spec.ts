@@ -1,3 +1,5 @@
+import { pinRoundSeed } from './round-seed.ts';
+import { walkAndKick } from './gamepad-helpers.ts';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
@@ -38,7 +40,7 @@ async function load(page: Page, lineup: { p1?: string; p2?: string } = {}): Prom
   })));
   await page.clock.install({ time: new Date('2026-12-22T09:00:00Z') });
   await page.goto(`${origin}/fight.html`);
-  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →', { timeout: 20_000 });
   if (lineup.p1) await page.locator('#lineup-p1').selectOption(lineup.p1);
   if (lineup.p2) await page.locator('#lineup-p2').selectOption(lineup.p2);
   await page.clock.pauseAt(new Date('2026-12-22T10:00:00Z'));
@@ -331,17 +333,10 @@ test('the KO rides the airborne fall, holds the grounded pose and Retry relaunch
   test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
   test.setTimeout(240_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  await pinRoundSeed(page);
   await load(page, { p2: 'bandit' });
   await launch(page);
-  await walkTo(page, 180, 'KeyD');
-
-  for (let round = 0; round < 80 && await attr(page, 'phase') === 'fighting'; round++) {
-    if (await gap(page) > 220) await walkTo(page, 170, 'KeyD');
-    await page.keyboard.down('KeyS');
-    await page.keyboard.press('KeyJ');
-    await page.keyboard.up('KeyS');
-    await page.clock.runFor(280);
-  }
+  await walkAndKick(page, false, 'ending');
   await expect(arena(page)).toHaveAttribute('data-phase', 'ending');
   await expect(arena(page)).toHaveAttribute('data-ending-reason', 'ko');
 

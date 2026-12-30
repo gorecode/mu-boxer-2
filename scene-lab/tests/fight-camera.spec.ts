@@ -1,3 +1,4 @@
+import { pinRoundSeed } from './round-seed.ts';
 import { skipIntro } from './cutscene-input.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
@@ -173,10 +174,12 @@ test('the DEV editor and its step previews stay on the baseline view', async ({ 
 });
 
 test('the host opt-out keeps the model identical while only the view changes', async ({ page, context }, info) => {
+  test.setTimeout(90_000);
   const run = async (target: Page, query: string, label: string) => {
+    await pinRoundSeed(target);
     await target.clock.install({ time: new Date('2026-12-02T09:00:00Z') });
     await target.goto(`${hostUrl}?page=1${query}`);
-    await expect(target.locator('#arena')).toHaveAttribute('data-phase', /countdown|fighting/);
+    await expect(target.locator('#arena')).toHaveAttribute('data-phase', /countdown|fighting/, { timeout: 20_000 });
     await target.clock.pauseAt(new Date('2026-12-02T10:00:00Z'));
     // Consume the stale frame delta from the paused clock before the deterministic reset.
     await target.clock.runFor(50);

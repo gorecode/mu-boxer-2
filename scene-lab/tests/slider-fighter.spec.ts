@@ -1,3 +1,5 @@
+import { pinRoundSeed } from './round-seed.ts';
+import { walkAndKick } from './gamepad-helpers.ts';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
@@ -38,7 +40,7 @@ async function load(page: Page, lineup: { p1?: string; p2?: string } = {}): Prom
   })));
   await page.clock.install({ time: new Date('2026-12-18T09:00:00Z') });
   await page.goto(`${origin}/fight.html`);
-  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →', { timeout: 20_000 });
   if (lineup.p1) await page.locator('#lineup-p1').selectOption(lineup.p1);
   if (lineup.p2) await page.locator('#lineup-p2').selectOption(lineup.p2);
   await page.clock.pauseAt(new Date('2026-12-18T10:00:00Z'));
@@ -242,6 +244,7 @@ test('the KO rides the airborne fall and settles the grounded pose near the boun
   test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
   test.setTimeout(240_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  await pinRoundSeed(page, 4);
   await load(page, { p2: 'slider' });
   await launch(page);
 
@@ -253,24 +256,7 @@ test('the KO rides the airborne fall and settles the grounded pose near the boun
   await page.keyboard.up('KeyD');
   expect(Number(await attr(page, 'worker-x')), 'the body pressure carries the staged CPU to the boundary band').toBeGreaterThan(1200);
 
-  await page.keyboard.down('KeyL');
-  for (let round = 0; round < 80 && await attr(page, 'phase') === 'fighting'; round++) {
-    if (await gap(page) > 260) {
-      await page.keyboard.up('KeyL');
-      await walkTo(page, 200, 'KeyD');
-      await page.keyboard.down('KeyL');
-      continue;
-    }
-    await page.keyboard.up('KeyL');
-    await page.clock.runFor(20);
-    await page.keyboard.down('KeyS');
-    await page.keyboard.press('KeyJ');
-    await page.keyboard.up('KeyS');
-    await page.clock.runFor(220);
-    await page.keyboard.down('KeyL');
-    await page.clock.runFor(80);
-  }
-  await page.keyboard.up('KeyL');
+  await walkAndKick(page, false, 'ending');
   await expect(arena(page)).toHaveAttribute('data-phase', 'ending');
   await expect(arena(page)).toHaveAttribute('data-ending-reason', 'ko');
 

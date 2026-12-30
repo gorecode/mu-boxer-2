@@ -913,7 +913,7 @@ test('CPU corridor lies inside measured human clean-hit interval and respects bo
   const minClean = Math.min(...cleanGaps), maxClean = Math.max(...cleanGaps);
   assert.ok(minClean < GRANDMA_STOOL_MIN_GAP && GRANDMA_STOOL_MAX_GAP < maxClean, `CPU band [${GRANDMA_STOOL_MIN_GAP}, ${GRANDMA_STOOL_MAX_GAP}] inside measured clean interval [${minClean}, ${maxClean}]`);
 
-  const cpuKinds = (options: { rearDist: number; gap: number; guardTarget?: boolean; specialPause?: number; noStoolGrant?: boolean; pinGap?: number }): Set<string> => {
+  const cpuKinds = (options: { rearDist: number; gap: number; guardTarget?: boolean; specialPause?: number; noStoolGrant?: boolean; pinGap?: number; plan?: number }): Set<string> => {
     const base = FIGHTERS.descriptor('grandma');
     const desc: FighterDescriptor = options.noStoolGrant
       ? { ...base, id: 'grandma-policy-no-stool', grants: base.grants.filter(g => g !== 'grandmaStoolBackflip') }
@@ -926,6 +926,7 @@ test('CPU corridor lies inside measured human clean-hit interval and respects bo
           ? { p1: desc.id, p2: 'boxer', controllers: { p1: 'ai', p2: 'human' } }
           : { p1: 'boxer', p2: desc.id, controllers: { p1: 'human', p2: 'ai' } };
         const s = createFightState('street', false, match, reg);
+        s.tactics[seat].plan = options.plan ?? 0;
         s.phase = 'fighting'; s.countdown = 0;
         const slot = seat === 'p1' ? 'player' : 'worker', tSlot = seat === 'p1' ? 'worker' : 'player';
         const me = s[slot], t = s[tSlot];
@@ -959,6 +960,7 @@ test('CPU corridor lies inside measured human clean-hit interval and respects bo
     return kinds;
   };
 
+  assert.equal(cpuKinds({ rearDist: 50, gap: 420, plan: 2 }).has('grandmaStoolBackflip'), true, 'boxed retreat takes priority over an optional umbrella pop');
   assert.equal(cpuKinds({ rearDist: 300, gap: 440 }).has('grandmaStoolBackflip'), false, 'open space (not boxed in): never selects stool');
   assert.equal(cpuKinds({ rearDist: 50, gap: 300, pinGap: 300 }).has('grandmaStoolBackflip'), false, 'below MIN_GAP: never selects stool');
   assert.equal(cpuKinds({ rearDist: 50, gap: 620, pinGap: 620 }).has('grandmaStoolBackflip'), false, 'above MAX_GAP: never selects stool');

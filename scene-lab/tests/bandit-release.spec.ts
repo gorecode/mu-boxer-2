@@ -1,3 +1,4 @@
+import { pinRoundSeed } from './round-seed.ts';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
@@ -170,6 +171,7 @@ for (const difficulty of ['warmup', 'street'] as const) {
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.setViewportSize({ width: 1366, height: 768 });
+    await pinRoundSeed(page);
     await enterStoryFight(page, difficulty, true);
 
     // Wait for the named CPU to start its visible grounded attack, then raise

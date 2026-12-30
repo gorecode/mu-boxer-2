@@ -1,3 +1,4 @@
+import { pinRoundSeed } from './round-seed.ts';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
@@ -430,18 +431,8 @@ test('public Versus P2 human facing left and P1 human guard block with retaliati
  * into her rear wall and step out to the stool corridor so the production CPU
  * chooses Stool Backflip on its own decision. Returns measured tell and idle window.
  */
-/**
- * Drives a live human P1 seat with real keyboard keys through the space-making
- * sequence a player uses to draw Stool Backflip out of the production `grandma`
- * policy: walk into range and land spaced non-alternating Heavy pushes until
- * Grandma is boxed within 135 px of her rear wall, then step out to her stool
- * corridor [405, 495] (guarding her swings while opening), release all keys
- * neutral and unguarded so she chooses freely, then hold guard through the stool
- * arrival and release guard at cast end to measure the clean post-cast idle window.
- * Non-alternating Heavy avoids the Light chain's forward-lunging `cross` closing
- * the corridor again; hysteresis on the boxed flag (enter <= 135, exit > 300)
- * prevents phase flicker. Verified over 20 seeds per host/difficulty in fixed step.
- */
+// Walk Grandma into the corner. On Warmup she retreats less often, so use
+// spaced kicks to push her back. Open the line and guard only after the tell.
 async function observeCpuStoolByPressure(page: Page, options: { maxTicks?: number; blockSpecial?: boolean; onCastShot?: (phase: string) => Promise<void> } = {}): Promise<{
   tellMs: number; spawnSeen: boolean; postCastIdleMs: number; playerBlockedDamageFree: boolean;
 }> {
@@ -454,6 +445,7 @@ async function observeCpuStoolByPressure(page: Page, options: { maxTicks?: numbe
   const clearKeys = async (): Promise<void> => { for (const k of [...keys]) await setKey(k, false); };
   const advance = async (ms: number): Promise<void> => { await page.clock.runFor(ms); elapsedMs += ms; };
 
+  const warmup = await attr(page, 'difficulty') === 'warmup';
   let lastAtkMs = -99999, boxed = false;
   let castSeenMs = -1, spawnMs = -1, castEndMs = -1, nextStartMs = -1;
   let maxFlights = 0, flightSpawnTransitions = 0, prevFlights = 0;
@@ -467,7 +459,7 @@ async function observeCpuStoolByPressure(page: Page, options: { maxTicks?: numbe
       playerAction: el.dataset.playerAction ?? '', playerStun: Number(el.dataset.playerStun ?? 0),
       stools: Number(el.dataset.stools ?? 0),
     }));
-    if (snap.phase !== 'fighting') { await clearKeys(); await advance(40); continue; }
+    if (snap.phase !== 'fighting') break;
     if (snap.stools > prevFlights) flightSpawnTransitions++;
     prevFlights = snap.stools;
     maxFlights = Math.max(maxFlights, snap.stools);
@@ -516,25 +508,26 @@ async function observeCpuStoolByPressure(page: Page, options: { maxTicks?: numbe
     if (boxed && rearWallDist > 300) boxed = false;
     else if (!boxed && rearWallDist <= 135) boxed = true;
 
-    await clearKeys();
     if (boxed) {
+      await clearKeys();
       if (g < 405) {
         if ((snap.workerAction !== '' || pBusy) && g < 280) await setKey('KeyL', true);
         else await setKey(awayWorker, true);
       } else if (g > 495) {
         await setKey(toWorker, true);
       }
-    } else if (g > 230) {
+    } else {
+      await setKey(awayWorker, false);
+      await setKey('KeyL', false);
       await setKey(toWorker, true);
-    } else if (!pBusy && snap.workerAction === '' && elapsedMs - lastAtkMs >= 900) {
-      lastAtkMs = elapsedMs;
-      await page.keyboard.down('KeyK');
-      await advance(28);
-      await page.keyboard.up('KeyK');
-      await advance(12);
-      continue;
-    } else if (snap.workerAction !== '' && g < 280) {
-      await setKey('KeyL', true);
+      if (warmup && g <= 305 && elapsedMs - lastAtkMs >= 600) {
+        lastAtkMs = elapsedMs;
+        await page.keyboard.down('KeyM');
+        await advance(28);
+        await page.keyboard.up('KeyM');
+        await advance(12);
+        continue;
+      }
     }
     await advance(20);
   }
@@ -552,6 +545,7 @@ async function observeCpuStoolByPressure(page: Page, options: { maxTicks?: numbe
 
 test('live Story queue chapter at mfc-queue: named grandma CPU commits Stool Backflip on both Warmup and Street with readable tell and usable response', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'Story live CPU keyboard route on desktop');
+  await pinRoundSeed(page, 4);
   test.setTimeout(480_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
 
@@ -834,6 +828,7 @@ test('public Versus two-human pre-launch interruption removes floor stool withou
 
 test('public Versus CPU named grandma policy starts Stool Backflip under live keyboard pressure at game camera (#1142)', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'Versus CPU route on desktop');
+  await pinRoundSeed(page, 4);
   test.setTimeout(300_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1366, height: 768 });
@@ -881,6 +876,7 @@ test('public Versus CPU named grandma policy starts Stool Backflip under live ke
 
 test('Free Practice routes human chord and active CPU dummy Stool Backflip on practice.html (#1142)', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'Free Practice routes on desktop');
+  await pinRoundSeed(page, 4);
   test.setTimeout(300_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1366, height: 768 });

@@ -491,12 +491,6 @@ export class GrandmaBrain implements CpuPolicy {
     // open, the umbrella meets the advance at the short distance the art covers.
     const read = s.tactics[this.seat];
     const variation = (read.plan + read.turn) % 3;
-    if (!p.action && targetStanding && !targetGuarding && specialReady && canStart && !me.crouch) {
-      if (inTrolleyWrapBand && variation === 1 && memory.lastKind !== 'grandmaTrolleyWrap'
-        && trolleyReady(s, this.seat) && this.start('grandmaTrolleyWrap')) return;
-      if (inUmbrellaBand && variation === 2 && memory.lastKind !== 'grandmaUmbrellaPop'
-        && umbrellaReady(s, this.seat) && this.start('grandmaUmbrellaPop')) return;
-    }
     if (!targetGuarding && targetStanding && this.targetAdvancing() && inUmbrellaBand
       && specialReady && canStart && this.readySoon('grandmaUmbrellaPop', gap, reach.umbrellaPop)
       && umbrellaReady(s, this.seat)) {
@@ -542,6 +536,13 @@ export class GrandmaBrain implements CpuPolicy {
       this.plant(dt);
       return;
     }
+
+    if (!targetAction && targetStanding && !targetGuarding && specialReady && canStart && !me.crouch
+      && inUmbrellaBand && variation === 2 && memory.lastKind !== 'grandmaUmbrellaPop'
+      && umbrellaReady(s, this.seat) && this.start('grandmaUmbrellaPop')) return;
+    if (!targetAction && targetStanding && !targetGuarding && specialReady && canStart && !me.crouch
+      && !advancing && inTrolleyWrapBand && variation === 1 && memory.lastKind !== 'grandmaTrolleyWrap'
+      && trolleyReady(s, this.seat) && this.start('grandmaTrolleyWrap')) return;
 
     // Umbrella Poke (#1140): grounded standing tip-only mid at medium range,
     // checking a step or punishing a recovering whiff inside the tip band.

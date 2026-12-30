@@ -216,7 +216,9 @@ async function burnCpuMagazine(page: Page, info: TestInfo | null, onLunge?: () =
     const gap = Math.abs(wx - px);
     const toward = wx >= px ? 'KeyD' : 'KeyA';
     if (guarded || holdFire) {
-      await setGuard(true);
+      // Let the meter recover between threats and release after a guard break.
+      const meter = Number(await page.locator('#player-guard').getAttribute('aria-valuenow'));
+      await setGuard(meter > 0 && (dog !== '' || action !== '' || await number(page, 'shots') > 0));
       // An empty window: the CPU declined to act for 1.4 s, so the lock returns.
       if (guarded && action === '' && t >= windowOpenedAt + 1.4) lockUntil = t + 1.2;
       // Short slices still catch the 50 ms flash on the release frame itself.

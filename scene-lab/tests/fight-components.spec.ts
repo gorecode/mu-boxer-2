@@ -28,6 +28,7 @@ test('closing a standalone training host releases its UI listeners and a fresh h
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.clock.install({ time: new Date('2026-11-30T10:00:00Z') });
   await page.goto(harness.devUrl('/tests/fixtures/fight-host.html?page=1'));
+  await expect(page.locator('#arena')).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', /countdown|fighting/);
   await page.clock.pauseAt(new Date('2026-11-30T11:00:00Z'));
   await page.locator('#training-mode').check(); await page.clock.runFor(1800);

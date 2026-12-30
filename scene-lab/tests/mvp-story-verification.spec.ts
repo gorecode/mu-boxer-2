@@ -1,3 +1,4 @@
+import { pinRoundSeed } from './round-seed.ts';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
@@ -141,6 +142,7 @@ async function idleLossAndRetry(page: Page, outDir: string, meta: StageMeta, dif
 async function runCampaign(page: Page, info: TestInfo, difficulty: 'warmup' | 'street'): Promise<void> {
   test.skip(info.project.name !== 'desktop', 'desktop production Story verification');
   test.setTimeout(600_000);
+  await pinRoundSeed(page);
   const outDir = path.dirname(storyEvidencePath(info, `story-${difficulty}.json`));
   mkdirSync(outDir, { recursive: true });
   const errors: string[] = [];

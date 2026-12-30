@@ -1,4 +1,4 @@
-import { reusedFrameSource, type SpriteCategory } from './sprite-sets.ts';
+import type { SpriteCategory } from './sprite-sets.ts';
 
 // Source-pixel boundaries on the registered drawings. Feather across a belt,
 // seam or fold, leaving the face, bare hands and upper costume out of the mask.
@@ -104,18 +104,17 @@ export function costumeScale(category: SpriteCategory, index: number): number {
   return 1;
 }
 
-// Production files carry the palette correction. The few drawings with
-// hand-painted masks keep their original pixels for the fine detail pass.
 export function bakePalette(category: SpriteCategory, index: number): boolean {
-  return !materials[category]?.[index] && !!gradeFor(category, index);
+  return !!materials[category]?.[index] || !!gradeFor(category, index);
 }
 
-export function correctCostume(pixels: Uint8ClampedArray, width: number, height: number, category: SpriteCategory, index: number, top = 0): void {
+export function correctCostume(pixels: Uint8ClampedArray, width: number, height: number, category: SpriteCategory, index: number): void {
   const grade = gradeFor(category, index);
   const material = materials[category]?.[index];
   if (!grade && !material) return;
   const [red, green, blue] = grade ?? [1, 1, 1];
-  for (let y = top, i = 0; y < height; y++) {
+  const top = grade ? 0 : material!.top;
+  for (let y = top, i = top * width * 4; y < height; y++) {
     const intensity = !grade ? 0 : category === 'officer' ? 1 - ramp(y, 260, 318) : 1;
     for (let x = 0; x < width; x++, i += 4) {
       if (pixels[i + 3]! < 250) continue;
@@ -129,51 +128,5 @@ export function correctCostume(pixels: Uint8ClampedArray, width: number, height:
       pixels[i + 1] = g * gain * (1 + tint * (green - 1));
       pixels[i + 2] = b * gain * (1 + tint * (blue - 1));
     }
-  }
-}
-
-/**
- * Prepare only the affected cloth midtones once at load. Keep the ink, specular
- * points and alpha channel, including holes and translucent outline pixels.
- * The approved source remains available to other slots and to the fallback.
- */
-export async function costumeImage(source: HTMLImageElement, category: SpriteCategory, index: number, baked = false): Promise<HTMLImageElement> {
-  const origin = reusedFrameSource(category, index) ?? { category, index };
-  const material = materials[origin.category]?.[origin.index];
-  if (baked && bakePalette(origin.category, origin.index)) return source;
-  const grade = gradeFor(origin.category, origin.index);
-  if ((!material && !grade) || typeof document === 'undefined') return source;
-  const top = grade ? 0 : material!.top;
-  const canvas = document.createElement('canvas');
-  canvas.width = source.naturalWidth;
-  canvas.height = source.naturalHeight;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  if (!ctx || canvas.height <= top || !canvas.width) return source;
-  ctx.drawImage(source, 0, 0);
-  let band: ImageData;
-  try {
-    band = ctx.getImageData(0, top, canvas.width, canvas.height - top);
-  } catch (error) {
-    if (!(error instanceof DOMException && error.name === 'SecurityError')) throw error;
-    return source;
-  }
-  const pixels = band.data;
-  correctCostume(pixels, canvas.width, canvas.height, origin.category, origin.index, top);
-  ctx.putImageData(band, 0, top);
-  // Canvas and ImageBitmap downsample differently from the other cels below
-  // half size in Chromium. Decode a lossless image to keep the very same edge
-  // samples on the bite, the small guide and low-resolution arena renders.
-  const png = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve));
-  if (!png) return source;
-  const url = URL.createObjectURL(png);
-  try {
-    const image = new Image();
-    image.src = url;
-    await image.decode();
-    return image;
-  } catch {
-    return source;
-  } finally {
-    URL.revokeObjectURL(url);
   }
 }

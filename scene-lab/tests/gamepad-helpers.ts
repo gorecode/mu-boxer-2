@@ -451,7 +451,7 @@ export async function winAnimatorFight(page: Page): Promise<void> {
 
 
 /** Walk back into range after knockback and interrupt a slow windup with rear kicks. */
-export async function walkAndKick(page: Page, gamepad: boolean): Promise<void> {
+export async function walkAndKick(page: Page, gamepad: boolean, until: 'ending' | 'result' = 'result'): Promise<void> {
   const ring = arena(page);
   await ring.focus();
   for (let i = 0; i < 400; i++) {
@@ -485,7 +485,7 @@ export async function walkAndKick(page: Page, gamepad: boolean): Promise<void> {
     await page.keyboard.up('KeyA');
     await page.keyboard.up('KeyD');
   }
-  await page.clock.runFor(3000);
+  if (until === 'result') await page.clock.runFor(3000);
 }
 
 export async function winBanditFight(page: Page): Promise<void> {

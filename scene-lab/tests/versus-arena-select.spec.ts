@@ -1,3 +1,4 @@
+import { pinRoundSeed } from './round-seed.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { driveToKnockout, waitFighting, waitNextLaunch } from './versus-ko-drive.ts';
@@ -936,6 +937,7 @@ test('rematch keeps the selected arena art and reselect lets a new pick change i
     }));
   });
   await page.clock.install({ time: new Date('2026-12-15T09:00:00Z') });
+  await pinRoundSeed(page);
   await page.goto(proofBase('two'));
   await page.clock.pauseAt(new Date('2026-12-15T10:00:00Z'));
   await expect(page.locator('#versus')).toBeVisible();
@@ -949,16 +951,28 @@ test('rematch keeps the selected arena art and reselect lets a new pick change i
   await waitFighting(page);
   expect((await arenaPixel(page))!.b).toBeGreaterThan((await arenaPixel(page))!.r + 40);
 
-  const finishMatch = async (nextLaunch: string): Promise<void> => {
+  const finishMatch = async (): Promise<void> => {
+    const host = page.locator('.versus-fight');
+    const result = page.locator('#versus-result');
+    const firstLaunch = Number(await host.getAttribute('data-launch'));
     await driveToKnockout(page);
-    await waitNextLaunch(page, nextLaunch);
+    await waitNextLaunch(page, String(firstLaunch + 1));
     await waitFighting(page);
     await driveToKnockout(page);
-    for (let i = 0; i < 200 && await page.locator('#versus-result').isHidden(); i++) await page.clock.runFor(50);
-    await expect(page.locator('#versus-result')).toBeVisible();
+    // A split score requires a deciding round before rematch becomes available.
+    for (let i = 0; i < 200 && await result.isHidden(); i++) {
+      if (await host.getAttribute('data-launch') === String(firstLaunch + 2)) {
+        await waitFighting(page);
+        await driveToKnockout(page);
+        break;
+      }
+      await page.clock.runFor(50);
+    }
+    for (let i = 0; i < 200 && await result.isHidden(); i++) await page.clock.runFor(50);
+    await expect(result).toBeVisible();
   };
 
-  await finishMatch('2');
+  await finishMatch();
   await page.locator('#versus-rematch').click();
   await expect(page.locator('.versus-fight')).toHaveAttribute('data-arena', ALIASES.alley);
   await expect(page.locator('#arena')).toHaveAttribute('data-arena', ALIASES.alley);
@@ -966,7 +980,7 @@ test('rematch keeps the selected arena art and reselect lets a new pick change i
   const rematchPixel = await arenaPixel(page);
   expect(rematchPixel!.b, 'rematch reuses the alley art').toBeGreaterThan(rematchPixel!.r + 40);
 
-  await finishMatch('4');
+  await finishMatch();
   await page.locator('#versus-reselect').click();
   await expect(page.locator('#versus-select')).toBeVisible();
   await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'select');

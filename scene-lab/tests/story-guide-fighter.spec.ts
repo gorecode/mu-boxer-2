@@ -1,3 +1,4 @@
+import { pinRoundSeed } from './round-seed.ts';
 import { writeFile } from 'node:fs/promises';
 import { skipIntro } from './cutscene-input.ts';
 import { expect, test, type Page } from '@playwright/test';
@@ -54,7 +55,7 @@ async function openStandFight(page: Page, p1: string, training = false, installC
   if (installClock) await page.clock.install({ time: new Date('2026-12-20T09:00:00Z') });
   await page.goto(`${origin}/fight.html`);
   await page.locator('#lineup-p1').selectOption(p1);
-  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →', { timeout: 20_000 });
   if (installClock) await page.clock.pauseAt(new Date('2026-12-20T10:00:00Z'));
   if (training) await page.getByRole('checkbox', { name: 'ТРЕНИРОВКА', exact: true }).check();
   await page.locator('#start').click();
@@ -218,6 +219,7 @@ test('a Slider seat keeps Slider specialist rows and a live preview', async ({ p
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1366, height: 768 });
+  await pinRoundSeed(page);
   await openStandFight(page, 'slider');
   await openGuide(page);
   await expect(card(page)).toHaveAttribute('data-character', 'slider');

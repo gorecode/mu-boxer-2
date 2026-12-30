@@ -30,7 +30,7 @@ async function begin(page: Page, training = true, reduced = true, query = '') {
       },
     });
   });
-  await page.goto(`./fight.html${query}`); await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await page.goto(`./fight.html${query}`); await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →', { timeout: 20_000 });
   await page.clock.pauseAt(new Date('2026-11-26T12:00:00Z'));
   if (training) await page.locator('#training-mode').check();
   await page.locator('#start').click(); await page.clock.runFor(1800); await page.locator('#arena').focus();
@@ -67,7 +67,8 @@ for (const kind of ['doublePiston', 'heelSlide'] as const) for (const mirror of 
     expect(frames.length).toBeGreaterThan(10);
     if (kind === 'doublePiston') expect(frames.some(f => f.hp === '229 / 240')).toBe(true);
     for (const f of frames) {
-      expect(f.y).toBe(820); expect(f.scale).toBeCloseTo(mirror ? -1.19 : 1.19, 6);
+      const scale = f.pose >= 16 && f.pose <= 19 ? 1.19 * .97 : 1.19;
+      expect(f.y).toBe(820); expect(f.scale).toBeCloseTo(mirror ? -scale : scale, 6);
       if (f.pose === 20) { expect(f.dx).toBe(-268); expect(f.dy).toBe(-556); }
     }
     const fallen = await page.evaluate(() => (window as Recorded).fallenBounds!);
@@ -128,7 +129,7 @@ test('missing new slide drawing is reported and can be retried', async ({ page }
   await page.route('**/art/fight/boxer-20.webp', async route => { if (missing) await route.abort(); else await route.continue(); });
   await page.goto(`./fight.html${REDUCED}`); await expect(page.locator('#load-status')).toContainText('boxer-20.webp');
   await expect(page.locator('#start')).toHaveText('ПОВТОРИТЬ ЗАГРУЗКУ');
-  missing = false; await page.locator('#start').click(); await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  missing = false; await page.locator('#start').click(); await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →', { timeout: 20_000 });
 });
 
 for (const kind of ['doublePiston', 'heelSlide'] as const) {

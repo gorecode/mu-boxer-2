@@ -1,3 +1,4 @@
+import { pinRoundSeed } from './round-seed.ts';
 import { expect, test, type Page } from '@playwright/test';
 
 type Draw = { pose: number; scale: number; dx: number; dy: number };
@@ -18,7 +19,7 @@ async function begin(page: Page, training = true) {
       },
     });
   });
-  await page.goto('./fight.html'); await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await page.goto('./fight.html'); await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →', { timeout: 20_000 });
   await page.clock.pauseAt(new Date('2026-11-28T10:00:00Z'));
   if (training) await page.locator('#training-mode').check();
   await page.locator('#start').click(); await page.clock.runFor(1800);
@@ -33,7 +34,7 @@ test('shove editor shows exact selected pose and real hit, pause and snapshot do
   await expect(page.locator('#edit-pose')).toHaveValue('20'); await expect(page.locator('#edit-pose')).toHaveAttribute('max', '26');
   const selected = (await draws(page)).filter(d => d.pose === 20);
   expect(selected.length).toBeGreaterThan(0);
-  for (const d of selected) { expect(d.dx).toBe(-424); expect(d.dy).toBe(-667); expect(d.scale).toBeCloseTo(1, 6); }
+  for (const d of selected) { expect(d.dx).toBe(-424); expect(d.dy).toBe(-667); expect(d.scale).toBeCloseTo(1.045, 6); }
   await page.locator('#edit-pose').fill('27'); await page.locator('#edit-pose').press('Tab');
   await expect(page.locator('#training-status')).toContainText('Недопустимые'); await expect(page.locator('#edit-pose')).toHaveValue('20');
   await page.locator('#edit-phase').selectOption('0'); await page.locator('#training-freeze').click();
@@ -88,11 +89,12 @@ test('actual CPU approaches and independently performs both new attacks without 
 });
 
 test('missing new drawing and incomplete manifest gate startup and recover; normal fight really advances', async ({ page }) => {
+  await pinRoundSeed(page);
   await page.route('**/art/fight/worker-12.webp', route => route.abort());
   await page.goto('./fight.html'); await expect(page.locator('#load-status')).toContainText('worker-12.webp');
   await expect(page.locator('#start')).toHaveText('ПОВТОРИТЬ ЗАГРУЗКУ');
   await page.unroute('**/art/fight/worker-12.webp'); await page.locator('#start').click();
-  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →', { timeout: 20_000 });
   await page.route('**/art/fight/manifest.json', async route => {
     const response = await route.fetch(), manifest = await response.json();
     manifest.worker.pop(); await route.fulfill({ response, json: manifest });
@@ -100,7 +102,7 @@ test('missing new drawing and incomplete manifest gate startup and recover; norm
   await page.reload(); await expect(page.locator('#load-status')).toContainText('Повреждён');
   await page.unroute('**/art/fight/manifest.json');
   await page.clock.install({ time: new Date('2026-11-28T09:00:00Z') });
-  await page.locator('#start').click(); await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await page.locator('#start').click(); await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →', { timeout: 20_000 });
   await page.clock.pauseAt(new Date('2026-11-28T10:00:00Z'));
   await page.locator('#start').click(); await page.clock.runFor(2500);
   await expect(page.locator('#arena')).toHaveAttribute('data-training', 'false');
