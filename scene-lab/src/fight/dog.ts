@@ -199,6 +199,7 @@ export class DogSummons {
     const facingThreat = (dog.x - victim.x) * victim.facing > 0;
     if (victim.blocking && facingThreat) {
       dog.phase = 'snap'; dog.time = 0; dog.outcome = 'guard';
+      seatRuntime(s, seatOf(dog.target)).blocked++;
       emit(s, 'contact', owner, dog.target, 'guard');
       return;
     }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ATTACK_IDS, type Attack } from '../src/fight/combat-data.ts';
+import { ATTACK_IDS, combatData, type Attack } from '../src/fight/combat-data.ts';
 import { actionDeadline, moves, type CelPhase } from '../src/fight/moves.ts';
 import { createStoryHint, createVersusHint, lossCopy, opponentAttackHint, opponentIdleHint, winCopy } from '../src/fight/presentation.ts';
 import { createFightState } from '../src/fight/state.ts';
@@ -277,7 +277,13 @@ test('an unlisted non-Worker action gets the neutral cue or an empty caption, ne
 test('loss copy follows the actual opponent in both languages', async () => {
   const check = (copy: typeof hudRu.result | typeof hudEn.result) => {
     const roster = ['officer', 'animator', 'slider', 'angelika', 'grandma', 'bandit'] as const;
-    for (const opponent of roster) assert.equal(lossCopy(opponent), copy[`${opponent}Tip`], opponent);
+    for (const opponent of roster) {
+      const expected = copy[`${opponent}Tip`].replace('{{magazine}}', String(combatData.shot.magazine));
+      assert.equal(lossCopy(opponent), expected, opponent);
+    }
+    for (const difficulty of ['warmup', 'street'] as const) {
+      assert.match(lossCopy('officer', difficulty), /6 (выстрелов|shots)/);
+    }
     assert.equal(lossCopy('bandit', 'warmup'), copy.banditTip);
     assert.equal(lossCopy('bandit', 'street'), copy.banditStreetTip);
     assert.notEqual(copy.banditStreetTip, copy.banditTip);

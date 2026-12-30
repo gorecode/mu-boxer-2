@@ -2,6 +2,7 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
 import { combatData } from '../src/fight/combat-data.ts';
 import { driveToTimeUp, waitFighting, waitNextLaunch } from './versus-ko-drive.ts';
+import { expectMagazine } from './magazine-hud.ts';
 import { harness } from '../browser-harness.ts';
 import { chooseCpuOpponent, confirmArenaStep } from './versus-arena-step.ts';
 
@@ -154,6 +155,13 @@ test('the Officer mirror paints both magazines and each release spends only the 
   expect(await page.locator('#player-ammo').getAttribute('aria-label')).toBe('Патроны: УЧАСТКОВЫЙ');
   expect(await page.locator('#worker-ammo').getAttribute('aria-label')).toBe('Патроны: УЧАСТКОВЫЙ');
 
+  const initialViewport = page.viewportSize()!;
+  for (const [width, height] of [[320, 568], [844, 390], [1366, 768], [195, 422], [488, 640]]) {
+    await page.setViewportSize({ width, height });
+    for (const seat of ['player', 'worker']) await expectMagazine(page.locator(`#${seat}-ammo`), magazine);
+  }
+  await page.setViewportSize(initialViewport);
+
   // P1 fires from the opening in-range gap: his magazine spends one, P2's stays
   // full, and only the non-firing seat takes the hit.
   await fireP1(page);
@@ -224,7 +232,7 @@ test('a miss still spends the firing seat alone and zero stays visible', async (
   expect(await ammo(page, 'worker')).toBe(String(magazine));
   expect(await hp(page, 'worker')).toBe(officerMaxHp);
   await expect(page.locator('#player-ammo')).toBeVisible();
-  await expect(page.locator('#player-ammo-value')).toHaveText('0');
+  await expectMagazine(page.locator('#player-ammo'), 0);
   const emptyRow = await page.evaluate(() => document.querySelector('#player-ammo')?.parentElement?.classList.contains('empty-ammo'));
   expect(emptyRow, 'the empty magazine reads in the empty state').toBe(true);
   // No mid-round refill: the magazine stays empty while the round runs.

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { officerIdleIndex } from '../src/fight/boxer-animation.ts';
 import { combatData } from '../src/fight/combat-data.ts';
+import { idleFightInput } from '../src/fight/control-input.ts';
 import { fighterGeometry } from '../src/fight/geometry.ts';
 import { createFightState, idleInput } from '../src/fight/state.ts';
 import { fighterSprites } from '../src/fight/sprite.ts';
@@ -60,6 +61,41 @@ test('the story route selects the Worker, Officer, Animator, Slider, Angelika, G
   for (const stage of stages) assert.equal(temporaryEncounter(stage), false, `${stage.id} is not a temporary stand-in`);
   assert.throws(() => fightCharacter('prologue'), /no real fight/);
   assert.throws(() => fightCharacter('epilogue'), /no real fight/);
+});
+
+test('releasing a broken guard while crouched lets the Boxer block the rest of the Officer magazine', () => {
+  function faceMagazine(difficulty: 'warmup' | 'street', release: boolean) {
+    const session = new FightSession(difficulty, false, undefined, undefined, {
+      p1: 'boxer', p2: 'officer', controllers: { p1: 'human', p2: 'ai' },
+    }, undefined, { p1: 1, p2: 1 });
+    const s = session.view();
+    const shots: { outcome: string | undefined; guard: number; broken: boolean }[] = [];
+    const input = idleFightInput();
+    session.start();
+    for (let tick = 0; tick < 40 / dt && s.player.hp > 0 && shots.length < combatData.shot.magazine; tick++) {
+      const block = !release || s.player.guard > 0;
+      session.stepFrame({ ...input, held: { ...input.held, down: true, block } });
+      for (const { shot } of s.events) {
+        if (shot?.phase === 'contact') shots.push({
+          outcome: shot.outcome, guard: Math.round(s.player.guard), broken: s.events.some(e => e.type === 'break'),
+        });
+      }
+    }
+    const result = { shots, hp: s.player.hp, remaining: s.shot.ammo.worker };
+    session.dispose();
+    return result;
+  }
+
+  for (const difficulty of ['street', 'warmup'] as const) {
+    const recovered = faceMagazine(difficulty, true);
+    assert.deepEqual(recovered.shots.slice(0, 3).map(shot => shot.guard), [65, 30, 0]);
+    assert.ok(recovered.shots[2]!.broken);
+    assert.deepEqual(recovered.shots.map(shot => shot.outcome), Array(combatData.shot.magazine).fill('blocked'));
+    assert.equal(recovered.remaining, 0);
+    assert.ok(recovered.hp > 0);
+  }
+  const held = faceMagazine('street', false);
+  assert.equal(held.shots[3]?.outcome, 'hit', 'holding block after the break leaves the Boxer exposed');
 });
 
 test('the Officer walks in, takes a passive hit and answers at standing reach', () => {

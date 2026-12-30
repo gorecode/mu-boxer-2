@@ -154,6 +154,26 @@ test('the guard outcome snaps and runs past with no health loss, in both directi
   }
 });
 
+test('a guarded dog credits the defending seat once at contact, never during the snap or retreat', () => {
+  for (const owner of ['p1', 'p2'] as const) {
+    const { round, s } = summonRound(owner);
+    const [defender, caller, target] = owner === 'p1' ? [s.p2, s, s.worker] : [s, s.p2, s.player];
+    const frames = owner === 'p1' ? { p2: holdBlock() } : { p1: holdBlock() };
+    const stats = () => [defender.blocked, caller.blocked, target.guard, target.hp];
+    const hp = target.hp;
+    assert.equal(round.requestDogSummon(owner), true);
+    stepUntil(round, events => !!dogSteps(events, ['enter']).length, 120, frames);
+    assert.deepEqual(stats(), [0, 0, 100, hp]);
+    const contact = stepUntil(round, events => !!dogContact(events), 600, frames);
+    assert.equal(dogContact(contact.events).dog?.outcome, 'guard');
+    assert.deepEqual(stats(), [1, 0, 100, hp]);
+    const exit = stepUntil(round, events => !!dogSteps(events, ['leave']).length, 600, frames);
+    assert.deepEqual(dogSteps(exit.events, ['release', 'leave']).map(e => e.dog?.outcome), ['guard', 'guard']);
+    assert.deepEqual(stats(), [1, 0, 100, hp]);
+    round.dispose();
+  }
+});
+
 test('the bite takes 15% once, holds the opponent until release, and leaves, in both directions', () => {
   for (const [name, p1X, p2X] of [['right', 600, 900], ['left', 900, 600]] as const) {
     const { round, s } = summonRound('p1', p1X, p2X);
@@ -167,6 +187,7 @@ test('the bite takes 15% once, holds the opponent until release, and leaves, in 
     assert.equal(contact.target, 'worker');
     assert.equal(s.player.hp, ownerHp, 'the dog never hits its own side, whatever the camera shows');
     assert.equal(s.worker.hp, maxHp - expected, 'the first unblocked bite takes exactly the catalog share');
+    assert.deepEqual([s.blocked, s.p2.blocked], [0, 0]);
     assert.equal(run.step.filter(event => event.type === 'hit').length, 1, 'one damage application rides the bite');
     assert.equal(s.dogSummon.active.player?.phase, 'hold');
     assert.ok(s.cooldowns.dogSummon.player > s.time, 'the bite still waits out the armed wait');
@@ -202,6 +223,7 @@ test('jumping over the dog clears the bite with no health loss, in both directio
     assert.equal(contact.dog!.outcome, 'cleared', name);
     assert.equal(contact.target, 'worker');
     assert.equal(s.worker.hp, maxHp, 'a cleared bite takes no health');
+    assert.deepEqual([s.blocked, s.p2.blocked], [0, 0]);
     assert.ok(s.cooldowns.dogSummon.player > s.time, 'a miss still waits out the armed wait');
     assert.equal(s.worker.stun, 0, 'a cleared bite never holds the opponent');
     stepUntil(round, events => events.some(event => event.type === 'dog' && event.dog?.phase === 'leave'), 600);
