@@ -874,15 +874,15 @@ test('200% zoom keeps preview and portrait art, full labels and four separate ac
   const copies = {
     ru: {
       p1Name: 'Участковый', p2Name: 'Рабочий', p1Source: 'Клавиатура 1', p2Source: 'Клавиатура 2',
-      readyP1: '✓ Готов', readyP2: 'P2 · Готов', change: 'Изменить', cancel: 'Отмена',
+      readyP1: '✓ Готов', readyP2: 'P2 · Выбрать', change: 'Изменить', cancel: 'Отмена',
       arenaIndex: 6, arenaId: 'mfc-manager-office', arenaTitle: 'Кабинет начальника МФЦ',
-      cpuSource: 'CPU · Рабочий', cpuReady: 'CPU · Готов',
+      cpuSource: 'CPU · Рабочий', cpuReady: 'CPU · Выбрать',
     },
     en: {
       p1Name: 'Officer', p2Name: 'Worker', p1Source: 'Keyboard 1', p2Source: 'Keyboard 2',
-      readyP1: '✓ Ready', readyP2: 'P2 · Ready', change: 'Change', cancel: 'Cancel',
+      readyP1: '✓ Ready', readyP2: 'P2 · Confirm', change: 'Change', cancel: 'Cancel',
       arenaIndex: 4, arenaId: 'mfc-queue', arenaTitle: 'Public Services Center Queue',
-      cpuSource: 'CPU · Worker', cpuReady: 'CPU · Ready',
+      cpuSource: 'CPU · Worker', cpuReady: 'CPU · Confirm',
     },
   } as const;
 

@@ -2290,6 +2290,15 @@ body:has(.game-scene:is([data-load="error"], [data-menu="open"])) { min-width: 0
   margin: 0; min-width: 0; color: var(--panel-text);
   font-family: Arial, sans-serif; font-style: normal; font-weight: 700; font-size: 16px; line-height: 1.2;
 }
+.versus-arena-actions[data-start-state="choosing"] .versus-select-instruction:not(:empty) {
+  border-inline-start: 4px solid var(--p1);
+  padding-inline-start: 8px;
+  color: var(--paper);
+  align-self: center;
+}
+.versus-select:has(.versus-select-seat-p2[data-status="choosing"]):not(:has(.versus-select-seat-p1[data-status="choosing"])) .versus-select-instruction:not(:empty) {
+  border-inline-start-color: var(--p2);
+}
 .versus-arena-back, .versus-arena-start {
   min-width: 44px; min-height: 44px; border-radius: 0; font: inherit; line-height: 1;
   text-transform: uppercase; white-space: nowrap; cursor: pointer;

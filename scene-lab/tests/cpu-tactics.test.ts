@@ -232,6 +232,39 @@ test('Animator holds a predicted guard through a new windup and retaliates under
   battle.dispose();
 });
 
+test('changing rhythm beats repeated rear kicks against Street Grandma across the same openings', () => {
+  function run(varyRhythm: boolean): number {
+    let wins = 0, punishes = 0;
+    for (let i = 1; i <= 4; i++) {
+      const seed = Math.imul(i, 0x9e3779b9) >>> 0;
+      const battle = new FightSession('street', false, undefined, undefined, { ...cpu, p2: 'grandma' }, undefined, { p1: seed, p2: seed });
+      const s = battle.view();
+      battle.start();
+      let tick = 0;
+      for (let step = 0; step < SIMULATION_HZ * 110 && s.player.hp && s.worker.hp && s.remaining > 0; step++) {
+        const fighting = s.phase === 'fighting';
+        const guarding = varyRhythm && tick % 300 >= 146;
+        const right = s.player.x < s.worker.x;
+        const kick = s.player.action;
+        battle.stepFrame({
+          ...idle, held: { ...idle.held, right: !guarding && right, left: !guarding && !right, block: guarding },
+          events: fighting && !guarding && tick % 30 === 0 ? [{ type: 'press', button: 'rearKick' }] : [],
+        });
+        if (fighting) tick++;
+        if (kick?.result === 'block' && s.events.some(e => e.attack === 'grandmaUmbrellaPoke' && e.timing === 'punish')) punishes++;
+      }
+      assert.ok(s.remaining > 0 && (!s.worker.hp || !s.player.hp), 'no timeout or stalemate');
+      if (!s.worker.hp) wins++;
+      battle.dispose();
+    }
+    if (!varyRhythm) assert.ok(punishes > 0);
+    return wins;
+  }
+  const spamWins = run(false);
+  assert.ok(spamWins < 4);
+  assert.ok(run(true) > spamWins);
+});
+
 test('all seven opponents break a permanent low guard before time runs out using their own attacks', () => {
   const guard = { ...idle, held: { ...idle.held, down: true, block: true } };
   const counters = {

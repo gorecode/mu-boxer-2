@@ -335,3 +335,93 @@ test('the English mode decision stays reachable on a constrained viewport (#935)
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
   await expect(page.locator('#versus')).toHaveText('Quick Match');
 });
+
+for (const locale of ['ru', 'en'] as const) {
+  test(`CPU fighter confirmation and separate move lists survive rotation in ${locale}`, async ({ page }, info) => {
+    test.setTimeout(75_000);
+    const touch = info.project.name === 'mobile';
+    const portrait = { width: 320, height: 568 }, landscape = { width: 844, height: 390 };
+    const [initial, rotated] = locale === 'ru' ? [landscape, portrait] : [portrait, landscape];
+    const act = async (id: string) => {
+      const button = page.locator('#' + id);
+      if (touch) await button.tap();
+      else await button.press('Enter');
+    };
+    await page.setViewportSize(initial);
+    await page.addInitScript(locale => localStorage.setItem('mu-boxer.settings', JSON.stringify({
+      version: 1, locale, soundEnabled: false, dev: { showHitboxes: false },
+    })), locale);
+    await page.goto(`${origin}/game.html?renderScale=0.25&lang=${locale}`);
+    await act('versus');
+    await act('versus-mode-cpu');
+    await act('versus-seat-p1');
+    const ready = page.locator('#versus-ready-p1'), start = page.locator('#arena-start');
+    const choosing = async () => {
+      await expect(ready).toHaveText(locale === 'ru' ? 'P1 · Подтвердить бойца' : 'P1 · Confirm fighter');
+      await expect(start).toBeDisabled();
+      await expect(start).toHaveAccessibleDescription(locale === 'ru' ? 'Подтверди выбор за P1' : 'Confirm the P1 fighter');
+      await expectReachable(page, '#versus-ready-p1', page.viewportSize()!);
+      await expectReachable(page, '#arena-start', page.viewportSize()!);
+      for (const control of [ready, page.locator('#arena-start-reason'), start]) {
+        await expect(control).toBeInViewport({ ratio: .99 });
+        expect(await control.evaluate(el => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+      }
+    };
+    const confirm = async () => {
+      await act('versus-ready-p1');
+      await expect(ready).toHaveText(locale === 'ru' ? '✓ Готов' : '✓ Ready');
+      await expect(start).toBeEnabled();
+      await expect(start).toHaveAccessibleDescription('');
+    };
+    await choosing();
+    await confirm();
+    await page.setViewportSize(rotated);
+    await act('versus-cancel-p1');
+    await choosing();
+    if (touch) await act('versus-card-worker');
+    else await page.keyboard.press('KeyD');
+    await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p1', 'cursor');
+    if (touch) await act('versus-card-boxer');
+    else await page.keyboard.press('KeyA');
+    await expect(page.locator('#versus-card-boxer')).toHaveAttribute('data-p1', 'cursor');
+    await confirm();
+    await act('arena-start');
+    await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting', { timeout: 30_000 });
+    if (touch) await act('pause');
+    else await page.keyboard.press('Escape');
+    await act('pause-guide');
+    const list = page.locator('#versus-guide-list');
+    const first = list.locator('li').first();
+    await expect(first).toHaveText(locale === 'ru' ? /ДЖЕБ/ : /JAB/);
+    const bounds = await list.boundingBox();
+    if (!bounds) throw new Error('Missing move list');
+    const x = bounds.x + bounds.width / 2;
+    if (touch) {
+      const cdp = await page.context().newCDPSession(page);
+      for (let step = 0; step <= 8; step++) {
+        const y = bounds.y + bounds.height * (.9 - step / 10);
+        await cdp.send('Input.dispatchTouchEvent', { type: step ? 'touchMove' : 'touchStart', touchPoints: [{ x, y }] });
+      }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await cdp.detach();
+    } else {
+      await page.mouse.move(x, bounds.y + bounds.height / 2);
+      await page.mouse.wheel(0, 2500);
+    }
+    await expect(first).not.toBeInViewport();
+    await act('versus-guide-p1');
+    await expect(first).not.toBeInViewport();
+    await act('versus-guide-p2');
+    await expect(first).toHaveText(locale === 'ru' ? /ТЫЧОК/ : /POKE/);
+    await expect(list).toHaveJSProperty('scrollTop', 0);
+    await expect(first).toBeInViewport({ ratio: .99 });
+    await page.setViewportSize(initial);
+    await act('versus-guide-p1');
+    await expect(first).toHaveText(locale === 'ru' ? /ДЖЕБ/ : /JAB/);
+    await expect(list).toHaveJSProperty('scrollTop', 0);
+    await expect(first).toBeInViewport({ ratio: .99 });
+    await act('versus-guide-back');
+    await act('versus-quit');
+    await expect(page.locator('#versus')).toBeVisible();
+  });
+}

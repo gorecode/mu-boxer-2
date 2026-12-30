@@ -892,7 +892,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
   const instruction = arenaActive
     ? t('game:versus.readyHint')
     : cpuVisit
-      ? cpuPickOpen ? t('game:versus.cpuOpponentHint') : t('game:versus.cpuOwnHint')
+      ? cpuPickOpen ? t('game:versus.cpuOpponentHint') : t('game:versus.cpuOwnHint', { seat: humanSeatNow.toUpperCase() })
       : state.seats.p1.ready && !state.seats.p2.ready
         ? t('game:versus.waitP2')
         : state.seats.p2.ready && !state.seats.p1.ready
@@ -1249,7 +1249,8 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
                     {cursor.ready
                       ? <span className="versus-select-ready-check">✓ </span>
                       : <span className="versus-select-ready-seat">{seatLabel} · </span>}
-                    {t('game:versus.ready')}
+                    {cursor.ready ? t('game:versus.ready')
+                      : cpuVisit && !cpu ? t('game:versus.confirmFighter') : t('game:versus.confirm')}
                   </button>
                   <button
                     type="button"
@@ -1449,6 +1450,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
                 id="arena-start"
                 className="versus-arena-start"
                 disabled={!startEnabled}
+                aria-describedby={waitReason ? 'arena-start-reason' : undefined}
                 onPointerDown={event => { arenaPointerKind.current = event.pointerType; }}
                 onClick={() => {
                   const kind = arenaPointerKind.current;

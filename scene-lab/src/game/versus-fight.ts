@@ -405,6 +405,11 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     if (guideName.textContent !== name) guideName.textContent = name;
     const list = query('versus-guide-list');
     if (!list) return;
+    // Two seats can have identical rows. Switching seats still opens at the first move.
+    if (list.dataset.seat !== guideSeat) {
+      list.dataset.seat = guideSeat;
+      list.scrollTop = 0;
+    }
     // Every row is the shared projection (#723): the seated fighter's entry,
     // the seat's own device command and the touch actions it needs together.
     // The rendered text is the change token: a stationary pause frame rebuilds
