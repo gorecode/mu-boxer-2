@@ -1,3 +1,4 @@
+import { pinRoundSeed } from './round-seed.ts';
 import { skipIntro } from './cutscene-input.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { DEFAULT_KEYBOARD_P1, DEFAULT_KEYBOARD_P2, type KeyboardProfile } from '../src/game/controls.ts';
@@ -116,6 +117,7 @@ async function expectHintClear(page: Page): Promise<void> {
 test('the natural path shows the live bindings before the first windup and the keys act (#1008)', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'the keycap strip is a desktop affordance');
   test.setTimeout(180_000);
+  await pinRoundSeed(page);
   await reachFight(page, { renderScale: 0.25 });
   await expect(arena(page)).toHaveAttribute('data-phase', 'countdown');
   await expect(hint(page)).toBeVisible();
@@ -170,6 +172,7 @@ test('the skipped cutscene path presents the same bindings in time (#1008)', asy
 test('a remapped key rewrites the hint and the displayed action follows it (#1008)', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'the keycap strip is a desktop affordance');
   test.setTimeout(180_000);
+  await pinRoundSeed(page);
   await reachFight(page, { renderScale: 0.25, settings: reboundSettings() }, true);
   await expect(arena(page)).toHaveAttribute('data-phase', 'countdown');
   expect(await hintKeycaps(page)).toEqual({ left: 'A', right: 'D', light: 'I', block: 'O' });
@@ -306,6 +309,7 @@ for (const [locale, quota] of [['ru', false], ['en', false], ['en', true]] as co
         };
       }, campaignStorageKey);
     }
+    await pinRoundSeed(page);
     await reachFight(page, { renderScale: 0.25, settings: { version: 1, locale, soundEnabled: false } }, true);
     if (quota) await expect(page.locator('#game-save-notice')).toBeVisible();
     await page.clock.runFor(1800);

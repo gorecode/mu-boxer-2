@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ATTACK_IDS, type Attack } from '../src/fight/combat-data.ts';
 import { actionDeadline, moves, type CelPhase } from '../src/fight/moves.ts';
-import { createStoryHint, lossCopy, opponentAttackHint, opponentIdleHint, winCopy } from '../src/fight/presentation.ts';
+import { createStoryHint, createVersusHint, lossCopy, opponentAttackHint, opponentIdleHint, winCopy } from '../src/fight/presentation.ts';
 import { createFightState } from '../src/fight/state.ts';
 import { changeLocale } from '../src/i18n/index.ts';
 import { hud as hudEn } from '../src/i18n/resources.en.ts';
@@ -30,7 +30,7 @@ function at(kind: Attack, phase: CelPhase): number {
 }
 
 const workerCopy = (hud: typeof hudRu): string[] => Object.entries(hud.hints)
-  .filter(([key]) => key !== 'neutralRecover' && key !== 'releaseBlock').map(([, line]) => line);
+  .filter(([key]) => key !== 'neutralRecover' && key !== 'releaseBlock' && key !== 'counterNow').map(([, line]) => line);
 
 function closeRecovery() {
   const s = createFightState();
@@ -40,6 +40,73 @@ function closeRecovery() {
   s.worker.action = { kind: 'sliderKneeSlide', time: at('sliderKneeSlide', 'settle'), connected: true, result: 'block' };
   return s;
 }
+
+for (const cpu of ['p1', 'p2'] as const) {
+  test(`Quick Fight reads the human's reach and guard against CPU ${cpu}`, () => {
+    const s = closeRecovery();
+    s.match = cpu === 'p1'
+      ? { p1: 'slider', p2: 'officer', controllers: { p1: 'ai', p2: 'human' } }
+      : { p1: 'officer', p2: 'slider', controllers: { p1: 'human', p2: 'ai' } };
+    if (cpu === 'p1') {
+      s.player.action = s.worker.action;
+      s.worker.action = null;
+    }
+    const [human, bot, seat] = cpu === 'p1' ? [s.worker, s.player, s.p2] as const : [s.player, s.worker, s] as const;
+    const hint = createVersusHint();
+    const check = () => hint(s, moves);
+    seat.lightHand = 'cross';
+    s.worker.x = s.player.x + moves.lightRight.range + 1;
+    assert.equal(check(), '');
+    s.worker.x--;
+    seat.held.block = true;
+    s.hitstop = .05;
+    assert.equal(check(), '');
+    s.hitstop = 0;
+    human.reaction = 'guard';
+    assert.equal(check(), '');
+    human.reaction = null;
+    assert.equal(check(), hudRu.hints.releaseBlock);
+    seat.held.block = false;
+    assert.equal(check(), hudRu.hints.counterNow);
+    human.stun = .1;
+    assert.equal(check(), '');
+    human.stun = 0;
+    seat.getup.state = { phase: 'delay', armed: true, landing: 0, deadline: .5, progress: 0 };
+    assert.equal(check(), '');
+    seat.getup.state = null;
+    bot.action = { kind: 'sliderKneeSlide', time: at('sliderKneeSlide', 'recovery'), connected: false };
+    assert.equal(check(), hudRu.hints.counterNow);
+    human.action = { kind: 'lightRight', time: 0, connected: false };
+    assert.equal(check(), '');
+    human.action = null;
+    assert.equal(check(), hudRu.hints.counterNow);
+    assert.equal(hint(null, moves), '');
+    bot.action.time = actionDeadline(moves.sliderKneeSlide, undefined) - .08;
+    assert.equal(check(), '');
+  });
+}
+
+test('Quick Fight keeps tells, gaps, throws and human matches free from counter prompts', () => {
+  const hint = createVersusHint();
+  const s = closeRecovery();
+  s.match.p2 = 'worker';
+  const check = () => hint(s, moves);
+  s.worker.action = null;
+  s.brain.stageTime = .6;
+  assert.equal(check(), '');
+  for (const phase of ['windup', 'active', 'settle'] as const) {
+    s.worker.action = { kind: 'lowHigh', time: at('lowHigh', phase), connected: false };
+    assert.equal(check(), '', phase);
+  }
+  s.worker.action = { kind: 'lowHigh', time: at('lowHigh', 'recovery'), connected: false };
+  assert.equal(check(), hudRu.hints.counterNow);
+  s.match.controllers.p2 = 'human';
+  assert.equal(check(), '');
+  s.match.controllers.p2 = 'ai';
+  s.match.p2 = 'bandit';
+  s.worker.action = { kind: 'banditGroundWave', time: at('banditGroundWave', 'recovery'), connected: false };
+  assert.equal(check(), '');
+});
 
 test('Story waits through impact, distinguishes held guard and drops the invitation on the first attack', () => {
   const s = closeRecovery();

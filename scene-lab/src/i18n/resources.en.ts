@@ -630,6 +630,7 @@ export const hud = {
     recover: 'RETURNS THE SHOVEL — WINDOW TO ANSWER',
     neutralRecover: 'RECOVERY — WINDOW TO ANSWER',
     releaseBlock: 'RELEASE BLOCK → COUNTER',
+    counterNow: 'COUNTER NOW',
     shove: 'SHAFT PUSH — BLOCK OR STEP OUT OF THE CORNER',
     lowHighLow: 'COMBO: LOW FIRST — CROUCH BLOCK',
     lowHighHigh: 'COMBO: NOW OVERHEAD — STAND AND BLOCK',

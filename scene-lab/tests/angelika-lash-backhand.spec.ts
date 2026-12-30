@@ -320,6 +320,8 @@ test('public two-human Versus: both facings land once and a legal standing guard
   await page.setViewportSize({ width: 1366, height: 768 });
   await settings(page);
   await page.clock.install({ time: new Date('2026-12-26T09:00:00Z') });
+  // A slow frame between input samples can skip the entire 80 ms strike.
+  await page.clock.pauseAt(new Date('2026-12-26T10:00:00Z'));
 
   await openVersusTwoHuman(page, 'angelika', 'boxer');
   await positionAtGap(page, 440, 'p1');
@@ -347,7 +349,6 @@ test('public two-human Versus: both facings land once and a legal standing guard
   expect(await hpNow(page, 'worker'), 'standing guard keeps P2 HP unchanged').toBe(hpGuard);
 
   // P2 Angelika facing left: relative Back is ArrowRight; Back + Heavy differs from neutral Digit2 Heavy.
-  await page.goto(`${origin}/game.html?lang=ru`);
   await openVersusTwoHuman(page, 'boxer', 'angelika');
   await positionAtGap(page, 440, 'p2');
   const hpBox1 = await hpNow(page, 'player');

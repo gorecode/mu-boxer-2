@@ -10,7 +10,8 @@ import { costumeScale } from './costume.ts';
 import { i18n } from '../i18n/index.ts';
 import type { Difficulty } from './difficulty.ts';
 import { ARENAS, type ArenaId, type ArenaRegistry } from './arenas.ts';
-import { FIGHTERS, type FighterRegistry } from './fighters.ts';
+import { lightHandOf } from './commands.ts';
+import { FIGHTERS, fighterAttackGrants, type FighterRegistry } from './fighters.ts';
 import { actionDeadline, celAt, type Attack, type MoveCatalog } from './moves.ts';
 import { angelikaWarpSlices, calibrateGrandmaFrame, type SpriteSegmentWarp } from './fighter-scale.ts';
 import type { SpriteCategory, SpriteFrame, SpriteManifest } from './sprite-sets.ts';
@@ -77,22 +78,29 @@ export function opponentIdleHint(opponent: CharacterId, stageTime: number): stri
 // visible it lasts only while that same opportunity still exists.
 const MIN_OPENING_SECONDS = .16;
 
-/** Story only. The editor still labels individual cels, even when paused. */
-export function createStoryHint() {
+export const createStoryHint = () => createOpponentHint('story');
+export const createVersusHint = () => createOpponentHint('versus');
+
+function createOpponentHint(mode: 'story' | 'versus') {
+  const story = mode === 'story';
   let visibleFor: FightView['worker']['action'] | 'grip' | undefined;
   let release = false;
-  return (fight: FightView, catalog: MoveCatalog): string => {
+  return (fight: FightView | null, catalog: MoveCatalog, fighters: FighterRegistry = FIGHTERS): string => {
     const previous = visibleFor;
     visibleFor = undefined;
-    const { player, worker, match } = fight;
-    if (fight.phase !== 'fighting' || fight.ending || player.hp <= 0 || worker.hp <= 0) return '';
-
-    const attack = worker.action;
+    if (!fight || fight.phase !== 'fighting' || fight.ending || fight.player.hp <= 0 || fight.worker.hp <= 0) return '';
+    const { match } = fight;
+    if (!story && match.controllers.p1 === match.controllers.p2) return '';
+    const reversed = !story && match.controllers.p1 === 'ai';
+    const player = reversed ? fight.worker : fight.player;
+    const opponent = reversed ? fight.player : fight.worker;
+    const seat = reversed ? fight.p2 : fight;
+    const attack = opponent.action;
     let remaining: number;
     if (attack) {
       const { phase } = celAt(attack.kind, attack.time, catalog).cel;
       if (phase === 'windup' || phase === 'active') {
-        return opponentAttackHint(match.p2, attack.kind, attack.time, catalog);
+        return story ? opponentAttackHint(match.p2, attack.kind, attack.time, catalog) : '';
       }
       const move = catalog[attack.kind];
       // Settle can separate two strikes. Finishing a throw animation also
@@ -100,23 +108,26 @@ export function createStoryHint() {
       if (attack.time + 1e-9 < move.windup + move.active || !move.cels.some(cel => cel.hit.length)) return '';
       remaining = actionDeadline(move, attack.result) - attack.time;
     } else {
-      if (!opponentHasAuthoredHints(match.p2) || fight.brain.stageTime <= 0) return '';
+      if (!story || !opponentHasAuthoredHints(match.p2) || fight.brain.stageTime <= 0) return '';
       remaining = fight.brain.stageTime;
     }
 
     // The message is for a fresh grounded response, not a buffered cancel.
     // Check facing and normal punch range, without predicting a future hit.
-    const gap = (worker.x - player.x) * player.facing;
-    if (fight.hitstop > 0 || fight.transfer || fight.getup.state || player.stun > 0 || player.reaction ||
-        player.action || player.dash || player.dodge > 0 || player.y > 0 || worker.y > 0 ||
-        gap <= 0 || gap > catalog[fight.lightHand].range) return '';
+    const gap = (opponent.x - player.x) * player.facing;
+    if (fight.hitstop > 0 || fight.transfer || seat.getup.state || player.stun > 0 || player.reaction ||
+        player.action || player.dash || player.dodge > 0 || player.y > 0 || opponent.y > 0 || gap <= 0) return '';
+    const reply = story ? seat.lightHand : fighterAttackGrants(reversed ? match.p2 : match.p1, fighters)
+      .find(kind => kind === 'poke' || lightHandOf(kind) === seat.lightHand);
+    if (!reply || gap > catalog[reply].range) return '';
     const opening = attack ?? 'grip';
     const left = Math.min(remaining, fight.remaining);
-    const blocking = player.blocking || fight.held.block;
+    const blocking = player.blocking || seat.held.block;
     if (left <= 0 || ((previous !== opening || release !== blocking) && left < MIN_OPENING_SECONDS)) return '';
     visibleFor = opening;
     release = blocking;
     if (blocking) return i18n.t('hud:hints.releaseBlock');
+    if (!story) return i18n.t('hud:hints.counterNow');
     return attack ? opponentAttackHint(match.p2, attack.kind, attack.time, catalog)
       : opponentIdleHint(match.p2, fight.brain.stageTime);
   };
