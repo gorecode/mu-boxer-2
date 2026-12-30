@@ -1221,10 +1221,11 @@ test.describe('touch-only versus', () => {
     expect(await arena.getAttribute('data-player-action'), 'the held dodge replays nothing after the resume').toBe('');
   });
 
-  test('releases over the pause menu controls keep the panel and replay nothing at 360x800 (#476)', async ({ page }, info) => {
+  test('releases over the pause menu controls keep the panel and replay nothing at 320x800 (#476)', async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop', 'explicit viewport matrix');
     test.setTimeout(240_000);
-    await page.setViewportSize({ width: 360, height: 800 });
+    // With two move rows reserved, Dodge overlaps the paused guide at 320px.
+    await page.setViewportSize({ width: 320, height: 800 });
     await openTouchCpuMatch(page);
     const arena = page.locator('#arena');
     const cdp = await page.context().newCDPSession(page);

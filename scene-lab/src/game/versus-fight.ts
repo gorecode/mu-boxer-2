@@ -25,7 +25,7 @@ import { umbrellaPropForFighter } from '../fight/umbrella.ts';
 import { umbrellaBoomerangCatchPose } from '../fight/umbrella-boomerang.ts';
 import { trolleyPropForFighter, trolleyWrapCatchPose } from '../fight/trolley.ts';
 import { fightHost, fightShell, applyArenaCanvasName, applyHudFighters, applyTouchFighter, applyTouchKeyHints, fighterTouchInputs } from '../fight/shell.ts';
-import { fighterDisplayName, fighterName } from '../fight/presentation.ts';
+import { createVersusHint, fighterDisplayName, fighterName } from '../fight/presentation.ts';
 import { FixedStepDriver, frameSeconds } from '../fight/time.ts';
 import type { PadSnapshot } from '../input/gamepad.ts';
 import type { CharacterId, ControllerKind, Seat } from '../fight/types.ts';
@@ -144,9 +144,21 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   };
   const canvas = required<HTMLCanvasElement>('arena');
   canvas.dataset.arena = opened.arena;
+  const feedback = required('player-technique');
+  const hint = required('fight-hint');
+  const p1Move = document.createElement('span');
+  const p2Move = document.createElement('span');
+  feedback.append(p1Move, hint, p2Move);
+  const counterHint = createVersusHint();
   const audio = new FightAudio();
   const controller = new AbortController();
   const signal = controller.signal;
+  const belowArena = matchMedia('(orientation: portrait), (max-height: 260px)');
+  function placeFeedback(): void {
+    const host = page.dataset.touchSeat || belowArena.matches ? page : page.querySelector('.hud');
+    if (host && feedback.parentElement !== host) host.append(feedback);
+  }
+  belowArena.addEventListener('change', placeFeedback, { signal });
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const camera = new FightCamera({ enabled: options.cameraEnabled, reducedMotion });
   const driver = new FixedStepDriver();
@@ -357,6 +369,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     // The attribute is present only while a seat owns the panel: the layout keys on it.
     if (seat) page.dataset.touchSeat = seat;
     else delete page.dataset.touchSeat;
+    placeFeedback();
     if (!touchPanel) return;
     touchPanel.hidden = seat === null;
     if (!character) return;
@@ -590,7 +603,10 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     resultQuit.textContent = i18n.t('game:versus.toMenu');
     query('pause-guide')!.textContent = i18n.t('game:versus.guide');
     if (guideOpen) renderGuide();
-    if (!view) return;
+    if (!view) {
+      feedback.hidden = true;
+      return;
+    }
     canvas.dataset.phase = view.phase;
     // The seated identity and its owned idle-fallback drawing: the same
     // diagnostic contract the standalone host keeps (#560). A non-fallback
@@ -834,17 +850,21 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
       const names = i18n.t('game:versus.fightCallout', { p1: seatName(lineup.p1, matchup.fighters), p2: seatName(lineup.p2, matchup.fighters) });
       callout.textContent = view.phase === 'countdown' && view.countdown > .55 ? names : view.phase === 'countdown' ? i18n.t('hud:callout.fight') : '';
     }
+    const cue = counterHint(paused || match.phase === 'result' ? null : view, baselineMoves, matchup.fighters);
+    const compact = !!page.dataset.touchSeat;
     const technique = (seat: Seat, fighter: FightView['player'], combo: number): string => {
-      if (!fighter.action && combo <= 1) return '';
+      if (!fighter.action && (combo <= 1 || cue)) return '';
+      const label = compact ? i18n.t(`game:versus.seat.${seat}`) : mark(seat, lineup[seat], matchup.fighters);
       const name = fighter.action ? i18n.t(`hud:moves.${fighter.action.kind}`) : '';
-      const series = combo > 1 ? i18n.t('hud:callout.combo', { count: combo }) : '';
-      return [mark(seat, seat === 'p1' ? lineup.p1 : lineup.p2, matchup.fighters), name, series].filter(Boolean).join(' · ');
+      const series = combo <= 1 ? '' : compact ? `×${combo}` : i18n.t('hud:callout.combo', { count: combo });
+      return [label, name, series].filter(Boolean).join(' · ');
     };
-    const tech = query('player-technique');
-    const shown = [technique('p1', view.player, view.combo), technique('p2', view.worker, view.p2.combo)].filter(Boolean).join('  ');
-    if (tech) { tech.hidden = !shown; tech.textContent = shown; }
-    const hint = query('fight-hint');
-    if (hint) hint.textContent = '';
+    const left = technique('p1', view.player, view.combo);
+    const right = technique('p2', view.worker, view.p2.combo);
+    if (p1Move.textContent !== left) p1Move.textContent = left;
+    if (p2Move.textContent !== right) p2Move.textContent = right;
+    if (hint.textContent !== cue) hint.textContent = cue;
+    feedback.hidden = paused || match.phase === 'result' || !(left || right || cue);
     const overlay = query('overlay');
     const live = view.phase === 'fighting' || view.phase === 'countdown' || view.phase === 'ending';
     if (overlay) overlay.hidden = live && !paused && match.phase !== 'result';
