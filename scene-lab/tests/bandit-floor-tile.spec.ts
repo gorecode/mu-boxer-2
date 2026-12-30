@@ -755,6 +755,7 @@ test('training moment save/load restores live slab mid-flight and vitals reset c
 test('real Story finale host runs named CPU Floor slab at mfc-manager-office and preserves win → epilogue (#1129)', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'production Story route on desktop');
   test.setTimeout(480_000);
+  await pinRoundSeed(page);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.addInitScript(() => {

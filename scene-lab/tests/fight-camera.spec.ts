@@ -267,7 +267,9 @@ test('the game host runs the same camera through real fights and keeps K.O. in s
   const timer = await page.locator('#timer').boundingBox();
   const shell = await page.locator('.arena-shell').boundingBox();
 
-  for (let i = 0; i < 14 && await arena.getAttribute('data-phase') === 'fighting'; i++) await page.clock.runFor(2000);
+  for (let elapsed = 0; elapsed < 28_000 && await arena.getAttribute('data-phase') === 'fighting'; elapsed += 200) {
+    await page.clock.runFor(200);
+  }
   await expect(arena).toHaveAttribute('data-phase', 'ending');
   await page.clock.runFor(220);
   await page.locator('.arena-shell').screenshot({ path: info.outputPath(`${info.project.name}-game-fall-camera.png`) });
