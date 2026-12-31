@@ -129,7 +129,7 @@ const handOf = (b: Branch): 'jab' | 'cross' => seatRuntime(b.s, b.seat).lightHan
 const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 
 test('the rehearsal kick joins the catalog, the standing Rear Kick route and the shared kick tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 182, 'the standing Rear Kick joins the combined rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 183, 'the standing Rear Kick joins the combined rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('angelikaRehearsalKick'), true, 'the rehearsal kick is a catalog attack');
   assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaHotSet', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaStarlight', 'angelikaOverheadCrack', 'angelikaLashBackhand', 'angelikaLastDance'], 'the staged Angelika names all sixteen staged attacks');
   assert.deepEqual(fighterAttackGrants('angelika'), ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaHotSet', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaStarlight', 'angelikaOverheadCrack', 'angelikaLashBackhand', 'angelikaLastDance'], 'Angelika owns all sixteen staged attacks');

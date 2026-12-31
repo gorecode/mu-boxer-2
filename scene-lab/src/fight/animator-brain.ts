@@ -173,6 +173,10 @@ export function animatorHopBiteReach(context: CombatContext, kind: 'animatorHopD
   return furthest + BODY_HALF;
 }
 
+function crouchKickInRange(view: AnimatorView): boolean {
+  return view.stanceResponse && view.targetCrouching && view.gap >= view.kickMin && view.gap <= view.kickReach - BODY_HALF;
+}
+
 /** The closest gap at which a kick's active zone can still touch the opposing body. */
 function kickMinGap(context: CombatContext, kind: Attack): number {
   const left = Math.min(...context.moves[kind].cels
@@ -520,7 +524,7 @@ export const ANIMATOR_ROUTES: readonly AnimatorRoute[] = [
   },
   {
     id: 'crouchKick', start: 'melee', role: 'stance-answer', priority: 11, abilities: ['animatorCrouchKick'],
-    candidates: view => view.stanceResponse && view.targetCrouching && view.gap >= view.kickMin && view.gap <= view.kickReach - BODY_HALF
+    candidates: view => crouchKickInRange(view)
       ? ['animatorCrouchKick'] : [],
   },
   {
@@ -971,6 +975,8 @@ export class AnimatorBrain implements CpuPolicy {
         && baseView.targetFree && memory.targetFreeSteps >= 2
         && baseView.gap > baseView.highKickReach - BODY_HALF && baseView.gap <= baseView.airWheelReach,
     };
+    // A low punch that misses the resting body can still catch the extended feet in startup.
+    const exposed = s.tactics[this.seat].family === 'low' && crouchKickInRange(view) && this.complete('animatorCrouchKick');
     // The committed decision survives only while its premise holds (#931): an
     // undecided threat or the bounded timeout ends it, and the walk-in also ends
     // when its forward movement stops being productive or the target leaves its
@@ -978,11 +984,12 @@ export class AnimatorBrain implements CpuPolicy {
     if (ownFree && answerPressure(this.context, this.seat, dt, gap => {
       const hand = view.hand === 'jab' ? 'animatorLightLeft' : 'animatorLightRight';
       if (this.threatPending() || !this.gateOpen('close')) return false;
+      if (exposed) return this.start('animatorCrouchKick', 'stance-answer', view);
       if (gap <= animatorReach(this.context, hand)) return this.start(hand, 'close', view);
       // A blocked long kick leaves the target outside the swipes. Cross that gap in the air.
       return view.targetRecovering && view.targetStanding && gap <= view.airWheelReach
         && this.complete('animatorAirWheel') && this.start('animatorAirWheel', 'opening', view);
-    })) return;
+    }, exposed)) return;
     if (ownFree && memory.lastBite && memory.attackPause > 0 && memory.approach === null && !closing && !this.threatPending() && resetDistance(this.context, this.seat, 'animator', dt)) return;
     const approach = memory.approach;
     if (approach !== null) {

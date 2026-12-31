@@ -199,6 +199,15 @@ export function registeredDraw(character: CharacterId, f: Fighter, time: number,
  * so the drawn image, its frame registration and the silhouette agree.
  */
 export function idleFallbackSprite(character: CharacterId, f: Fighter, time: number, fighters: FighterRegistry = FIGHTERS, catalog: MoveCatalog = baselineMoves): SpriteSelection {
+  // Keep the struck feet in place for the freeze. Geometry already sees the cancelled action.
+  if (character === 'animator' && f.interruptedKickPose !== undefined && f.stop > 0 && !f.action
+    && (f.reaction === 'light' || f.reaction === 'heavy')) {
+    const poses = fighters.descriptor(character).art.poses;
+    if (poses) {
+      const binding = registeredClipPose(poses, 'animatorCrouchKick', f.interruptedKickPose);
+      return { category: binding.set, index: binding.frame };
+    }
+  }
   const registered = registeredDraw(character, f, time, fighters, catalog);
   if (registered) return { category: registered.category, index: registered.index };
   const art = fighters.descriptor(character).art;

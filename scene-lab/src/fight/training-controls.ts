@@ -59,6 +59,7 @@ export class TrainingControls {
     s.training.dummy = dummy; s.training.firstHit = false; s.training.gap = false; s.transfer = null;
     const droppedStoolAction = s.worker.action?.kind === 'grandmaStoolBackflip';
     const droppedFlightAction = s.worker.action?.kind === 'grandmaUmbrellaFlight' || s.worker.action?.kind === 'banditSkyBelly';
+    delete s.worker.interruptedKickPose;
     Object.assign(s.worker, { action: null, reaction: null, stun: 0, stop: 0, blocking: false, crouch: false, lowHurt: false, sliderJabReact: false, dash: null, dashCooldown: 0 });
     if (droppedStoolAction) { s.worker.y = 0; s.worker.vy = 0; s.stool.ground.worker = null; }
     if (droppedFlightAction) { s.worker.y = 0; s.worker.vy = 0; s.umbrellaFlight.slots.worker = null; }
@@ -77,6 +78,7 @@ export class TrainingControls {
     this.context.state.commands = commandState(); this.context.state.comboQueue = []; this.context.state.buffered = null; this.context.state.held = idleInput();
     const time = m.cels.slice(0, index).reduce((sum, c) => sum + c.duration, 0);
     for (const [i, f] of [s.player, s.worker].entries()) {
+      delete f.interruptedKickPose;
       Object.assign(f, { x: i ? 900 : kind === 'shove' ? 700 : kind === 'dirtFlick' ? 250 : 600, y: 0, vy: 0, facing: i ? -1 : 1, action: null, reaction: null, stun: 0, stop: 0, hurt: 0, invulnerable: 0, knockback: 0, velocity: 0, walk: null, dodge: 0, dash: null, dashCooldown: 0, blocking: false, crouch: false, lowHurt: false, sliderJabReact: false });
     }
     // The preview owns the whole stage: both seats leave their sequence budgets with it (#818).
@@ -161,6 +163,8 @@ export class TrainingControls {
     if (!s.training.enabled || s.phase !== 'fighting') throw new Error('Requires active training');
     if (!Number.isFinite(gap) || gap <= 0) throw new RangeError('Unknown exercise gap');
     if (openingHand) s.lightHand = openingHand;
+    delete s.player.interruptedKickPose;
+    delete s.worker.interruptedKickPose;
     Object.assign(s.player, { x: 600, y: 0, vy: 0, facing: 1, velocity: 0, walk: null, knockback: 0, action: null, reaction: null, stun: 0, stop: 0, dash: null, dashCooldown: 0 });
     Object.assign(s.worker, { x: 600 + gap, y: 0, vy: 0, facing: -1, velocity: 0, walk: null, knockback: 0, action: null, reaction: null, stun: 0, stop: 0, blocking: false, crouch: false, lowHurt: false, sliderJabReact: false, dash: null, dashCooldown: 0 });
     // A fresh exchange starts with a fresh AI memory (#407): history and the prepared answer reset with the marks.
@@ -200,6 +204,7 @@ export function stageFreePracticeMarks(s: Fight, swapped: boolean): void {
     [s.worker, swapped ? left : right],
   ];
   for (const [f, mark] of marks) {
+    delete f.interruptedKickPose;
     Object.assign(f, { ...mark, y: 0, vy: 0, velocity: 0, walk: null, knockback: 0,
       action: null, reaction: null, stun: 0, stop: 0, hurt: 0, invulnerable: 0, guardDelay: 0,
       blocking: false, crouch: false, lowHurt: false, sliderJabReact: false, dodge: 0, dodgeCooldown: 0, dodgeDirection: 0, dash: null, dashCooldown: 0 });

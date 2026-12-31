@@ -381,6 +381,50 @@ test('CPU seat switch and P1 assignment stay reachable across the acceptance vie
   }
 });
 
+test('short landscape keeps both portrait buttons usable while replacing the CPU opponent', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'resize a single open selector');
+  test.setTimeout(120_000);
+  for (const [lang, cpu, human] of [['ru', 'p2', 'p1'], ['en', 'p1', 'p2']] as const) {
+    await page.setViewportSize({ width: 960, height: 540 });
+    await page.goto(`${origin}/game.html?renderScale=0.25&lang=${lang}`);
+    await page.locator('#versus').click();
+    await page.locator('#versus-mode-cpu').click();
+    if (cpu === 'p1') await page.locator('#versus-cpu-seat-toggle').click();
+    await page.locator(`#versus-seat-${human}`).click();
+    await page.locator(`#versus-ready-${human}`).click();
+    const select = page.locator('#versus-select');
+    const edit = page.locator(`#versus-edit-${cpu}`);
+    for (const [i, height] of [520, 521, 540, 560, 576, 640, 641, 540].entries()) {
+      await page.setViewportSize({ width: 960, height });
+      await expect(select).toHaveAttribute('data-phase', 'arena');
+      for (const seat of ['p1', 'p2']) {
+        const button = page.locator(`#versus-edit-${seat}`);
+        const reachable = await button.evaluate(e => {
+          const r = e.getBoundingClientRect();
+          if (r.width < 44 || r.height < 44) return false;
+          for (let ancestor = e.parentElement; ancestor; ancestor = ancestor.parentElement) {
+            const box = ancestor.getBoundingClientRect();
+            const style = getComputedStyle(ancestor);
+            if (style.overflowY !== 'visible' && (r.top < box.top - .5 || r.bottom > box.bottom + .5)) return false;
+            if (style.overflowX !== 'visible' && (r.left < box.left - .5 || r.right > box.right + .5)) return false;
+          }
+          return e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+        });
+        expect(reachable, `${lang} ${seat} at 960×${height}`).toBe(true);
+      }
+      await edit.click();
+      await expect(select).toHaveAttribute('data-cpu-pick', 'true');
+      const fighter = i % 2 ? 'officer' : 'animator';
+      await page.locator(`#versus-card-${fighter}`).click();
+      await expect(select).toHaveAttribute('data-cpu-pick', 'false');
+      await expect(page.locator(`#versus-seat-${cpu}`)).toHaveAttribute('data-character', fighter);
+      await expect(page.locator('#arena-start')).toBeEnabled();
+    }
+    await page.locator('#arena-start').click();
+    await expect(page.locator('body')).toHaveAttribute('data-lineup', cpu === 'p1' ? 'officer-boxer' : 'boxer-officer');
+  }
+});
+
 /** Chrome touch pipeline point helper. */
 async function touchPoint(page: Page, selector: string): Promise<{ x: number; y: number }> {
   const box = await page.locator(selector).boundingBox();

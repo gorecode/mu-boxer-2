@@ -89,6 +89,8 @@ export interface Fighter {
    * gameplay outcome and clears with every recovery, reset and replacement.
    */
   sliderJabReact: boolean;
+  /** Presentation only. The interrupted kick drawing survives the defender's hitstop. */
+  interruptedKickPose?: number;
   /**
    * Remaining seconds of the Hair Whirl defender spin (#975). Zero outside the
    * finite no-control window. Presentation reads it; the fight model owns the clock.

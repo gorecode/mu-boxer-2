@@ -993,8 +993,9 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * Version 180 changes Street Bandit's spacing against repeated kicks and Ground Wave miss events.
  * Version 181 changes Street Grandma's spacing and Umbrella Poke replies after repeated kicks.
  * Version 182 counts guarded dog contacts in the defending seat's replay statistics.
+ * Version 183 lets Animator protect exposed feet against repeated low punches and records interrupted kicks during hitstop.
  */
-export const RULES_IDENTITY_VERSION = 182;
+export const RULES_IDENTITY_VERSION = 183;
 
 export interface RulesIdentity { version: number; digest: string }
 
