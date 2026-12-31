@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { moves } from '../src/fight/moves.ts';
-import { grandmaFightPlan, walkAndKick } from './gamepad-helpers.ts';
+import { grandmaFightPlan, walkAndKick, winGrandmaFight } from './gamepad-helpers.ts';
 
 export interface ArenaSnapshot {
   d: Record<string, string>;
@@ -1396,7 +1396,9 @@ export async function playGrandma(page: Page, keys: Keys, ctx: StageContext): Pr
   }
   await keys.release();
   await page.keyboard.up('KeyM');
-  await walkAndKick(page, false);
+  // Street punishes repeated rear kicks. Warmup leaves long gaps between attacks, so press the advantage.
+  if (ctx.difficulty === 'street') await winGrandmaFight(page);
+  else await walkAndKick(page, false);
   const end = await snapshot(page);
   expect(ticketResolved, `${ctx.stage} ${ctx.difficulty}: Ticket No. 111 defended`).toBe(true);
   expect(answered, `${ctx.stage} ${ctx.difficulty}: rear kick answer landed`).toBe(true);
