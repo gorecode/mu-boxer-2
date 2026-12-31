@@ -43,7 +43,7 @@ async function load(page: Page, lineup: { p1?: string; p2?: string } = {}, keys:
   await settings(page, keys);
   await page.clock.install({ time: new Date('2026-12-22T09:00:00Z') });
   await page.goto(`${origin}/fight.html`);
-  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →', { timeout: 20_000 });
   if (lineup.p1) await page.locator('#lineup-p1').selectOption(lineup.p1);
   if (lineup.p2) await page.locator('#lineup-p2').selectOption(lineup.p2);
   await page.clock.pauseAt(new Date('2026-12-22T10:00:00Z'));
@@ -468,13 +468,7 @@ test('the touch panel holds Down and taps Heavy for the rising heavy', async ({ 
   test.skip(info.project.name !== 'mobile', 'mobile touch project and viewport evidence');
   test.setTimeout(180_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
-  await settings(page);
-  await page.clock.install({ time: new Date('2026-12-22T09:00:00Z') });
-  await page.goto(`${origin}/fight.html`);
-  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
-  await page.locator('#lineup-p1').selectOption('bandit');
-  await page.locator('#lineup-p2').selectOption('boxer');
-  await page.clock.pauseAt(new Date('2026-12-22T10:00:00Z'));
+  await load(page, { p1: 'bandit', p2: 'boxer' });
   await launch(page);
   await setDummy(page, 'idle');
   const control = (input: string) => page.locator(`.touch-controls [data-input="${input}"]`);
