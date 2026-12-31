@@ -3,7 +3,7 @@ import { readContact } from './cpu-tactics.ts';
 import { comboDamage } from './commands.ts';
 import type { CombatContext } from './context.ts';
 import type { Fight, FightEvent, FightSignal, Fighter, Seat } from './types.ts';
-import { strikeAt, strikeMove, heelSlideOffset, slideTravel, type Attack } from './moves.ts';
+import { celAt, strikeAt, strikeMove, heelSlideOffset, slideTravel, type Attack } from './moves.ts';
 import { fighterGeometry, overlaps } from './geometry.ts';
 import { boxerBodyJabCalibration } from './matchup-calibration.ts';
 import { difficultyProfiles } from './difficulty.ts';
@@ -283,7 +283,12 @@ export class ContactResolver {
       // An already active hold keeps its bounded lifecycle unless superseded by the terminal recovery.
       releaseHeldVictim(s, c.to);
     } else {
+      const interrupted = b.action;
       victimEntity.reaction.hit(m, c.direction, invulnerable, plan.liftScale);
+      if (interrupted?.kind === 'animatorCrouchKick' && b.hp > 0 && b.y === 0 && m.stop[1] > 0
+        && (b.reaction === 'light' || b.reaction === 'heavy')) {
+        b.interruptedKickPose = celAt(interrupted.kind, interrupted.time, this.context.moves).cel.pose;
+      }
     }
     acceptContact(sequence, plan, m.lift);
     // Confirmed Slider jab contacts (#948) mark the Boxer comic recoil after the

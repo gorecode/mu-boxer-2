@@ -232,6 +232,85 @@ test('Animator holds a predicted guard through a new windup and retaliates under
   battle.dispose();
 });
 
+test('Animator waits out repeated low punches before exposing the feet, on either seat', () => {
+  function run(seed: number, mirror: boolean, switchAfterTwo: boolean): boolean {
+    const match: MatchConfig = mirror
+      ? { p1: 'animator', p2: 'boxer', controllers: { p1: 'ai', p2: 'human' } }
+      : { ...cpu, p2: 'animator' };
+    const battle = new FightSession('street', false, undefined, undefined, match, undefined, { p1: seed, p2: seed });
+    const s = battle.view(), boxer = mirror ? s.worker : s.player, animator = mirror ? s.player : s.worker;
+    const read = s.tactics[mirror ? 'p1' : 'p2'];
+    let tick = 0, interrupts = 0, guarded = false, confirmedMiss = false, replied = false;
+    battle.start();
+    for (let step = 0; step < SIMULATION_HZ * 100 && boxer.hp && animator.hp && s.remaining > 0; step++) {
+      const fighting = s.phase === 'fighting';
+      const down = !switchAfterTwo || interrupts < 2;
+      const right = boxer.x < animator.x;
+      const input = {
+        ...idle, held: { ...idle.held, right, left: !right, down },
+        events: fighting && tick % 30 === 0 ? [{ type: 'press', button: down ? 'light' : 'rearKick' } as const] : [],
+      };
+      const kicking = animator.action?.kind === 'animatorCrouchKick';
+      const { expires, incoming, streak } = read;
+      if (mirror) battle.stepRound({ p1: idle, p2: input });
+      else battle.stepFrame(input);
+      if (fighting) tick++;
+      if (guarded && read.incoming === incoming && read.expires > expires) {
+        assert.equal(read.streak, streak, 'a whiff can refresh the read without counting a hit');
+        confirmedMiss = true;
+      }
+      if (animator.blocking && animator.crouch && read.family === 'low' && read.guardUntil > s.time) {
+        assert.ok(read.streak >= 2 && animator.guard >= 20);
+        guarded = true;
+      }
+      for (const e of s.events) {
+        if (e.type !== 'hit') continue;
+        if (kicking && e.attack === 'low' && e.timing === 'counter') interrupts++;
+        if (guarded && e.attack === 'animatorCrouchKick') replied = true;
+      }
+    }
+    assert.ok(s.remaining > 0 && (!boxer.hp || !animator.hp));
+    if (!mirror) assert.ok(interrupts >= 2, 'the opening kicks are still interruptible');
+    if (!mirror && !switchAfterTwo) assert.ok(confirmedMiss);
+    if (!switchAfterTwo) assert.ok(guarded && replied, `seed ${seed}, mirror ${mirror}`);
+    battle.dispose();
+    return animator.hp === 0;
+  }
+  let repeated = 0, mixed = 0;
+  for (let i = 1; i <= 8; i++) {
+    const seed = Math.imul(i, 0x9e3779b9) >>> 0;
+    if (run(seed, false, false)) repeated++;
+    if (run(seed, false, true)) mixed++;
+  }
+  assert.ok(mixed > repeated, `switching won ${mixed} vs ${repeated} with one button`);
+  run(0x9e3779b9, true, false);
+});
+
+test('the extra low cover is bounded by the kick band, prediction timer and guard reserve', () => {
+  function atGap(gap: number, guard: number, expired = false) {
+    const s = createFightState('street', false, { ...cpu, p2: 'animator' });
+    const battle = new FightSession('street', false, s, undefined, undefined, undefined, { p1: 1, p2: 1 });
+    battle.start();
+    const down = { ...idle, held: { ...idle.held, down: true } };
+    for (let i = 0; i < 240 && s.phase === 'countdown'; i++) battle.stepFrame(down);
+    assert.equal(s.phase, 'fighting');
+    for (let i = 0; i < 32; i++) battle.stepFrame(down);
+    readContact(s, 'p2', 'low', 1, true, false);
+    readContact(s, 'p2', 'low', 2, true, false);
+    s.worker.x = s.player.x + gap;
+    s.worker.guard = guard;
+    s.worker.guardDelay = .5;
+    if (expired) s.tactics.p2.guardUntil = s.time;
+    battle.stepFrame(down);
+    battle.dispose();
+    return s.worker.blocking && s.worker.crouch;
+  }
+  assert.equal(atGap(615, 20), true);
+  assert.equal(atGap(616, 20), false);
+  assert.equal(atGap(615, 19), false);
+  assert.equal(atGap(615, 20, true), false);
+});
+
 test('changing rhythm beats repeated rear kicks against Street Grandma across the same openings', () => {
   function run(varyRhythm: boolean): number {
     let wins = 0, punishes = 0;

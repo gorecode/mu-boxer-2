@@ -192,7 +192,7 @@ function induceCpuWave(f: ReturnType<typeof cpuStage>, maxTicks = 600): number {
 }
 
 test('Ground Wave joins the released Bandit catalog as a ranged floor-hazard cast with all nine normals intact', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 182);
+  assert.equal(RULES_IDENTITY_VERSION, 183);
   assert.ok(ATTACK_IDS.includes('banditGroundWave'));
   assert.ok(RANGED_ATTACK_IDS.includes('banditGroundWave'), 'wave resolves through the live floor hazard, not melee strike zones');
   assert.deepEqual(BANDIT_ATTACK_IDS, [...NINE_NORMALS, 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditNineCan', 'banditSideThrow']);

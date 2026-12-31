@@ -2460,7 +2460,7 @@ body:has(.game-scene:is([data-load="error"], [data-menu="open"])) { min-width: 0
 
 /* Short landscape: the tableau stays above the two compact selector rows
    side by side so both rows and Start fit the height. */
-@media (orientation: landscape) and (max-height: 520px) {
+@media (orientation: landscape) and (max-height: 640px) {
   .versus-select {
     --section-label: 90px;
     gap: 4px;
@@ -2553,7 +2553,7 @@ body:has(.game-scene:is([data-load="error"], [data-menu="open"])) { min-width: 0
   font: inherit; min-width: 1.6em; text-align: center;
 }
 .versus-select-instruction { grid-area: 1 / 1; }
-@media (max-width: 760px), (max-height: 520px) {
+@media (max-width: 760px), (orientation: landscape) and (max-height: 640px) {
   .versus-arena-actions { grid-template-columns: minmax(0, 1fr) auto; gap: 5px; }
   .versus-arena-venue { grid-area: 1 / 1; justify-self: start; text-align: left; justify-content: start; }
   .versus-arena-venue-kicker { display: none; }

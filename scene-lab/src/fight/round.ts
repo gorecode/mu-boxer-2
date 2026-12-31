@@ -23,6 +23,7 @@ export class RoundLifecycle {
     s.ending = { result: delta > 0 ? 'win' : delta < 0 ? 'loss' : 'draw', reason: p.hp === 0 || w.hp === 0 ? 'ko' : 'time', stage: 'fall', elapsed: 0 };
     s.phase = 'ending';
     for (const [name, f] of [['player', p], ['worker', w]] as const) {
+      delete f.interruptedKickPose;
       f.blocking = false; f.velocity = 0; f.crouch = false; f.lowHurt = false; f.sliderJabReact = false; f.dodge = 0; f.dash = null;
       if (f.hp === 0) {
         f.action = null; f.reaction = 'down';

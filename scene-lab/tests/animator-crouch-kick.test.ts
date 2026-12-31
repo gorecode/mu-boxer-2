@@ -8,7 +8,7 @@ import { FIGHTERS, fighterAttackGrants } from '../src/fight/fighters.ts';
 import { celAt, moves, strikeAt } from '../src/fight/moves.ts';
 import { createFightState, directionFrame, idleInput, legacyMatch } from '../src/fight/state.ts';
 import { stepFight, type Fight } from '../src/fight/model.ts';
-import { FightSession } from '../src/fight/session.ts';
+import { FightSession, sessionOf } from '../src/fight/session.ts';
 import { idleFightInput, type FightInput } from '../src/fight/control-input.ts';
 import { idleFallbackPose } from '../src/fight/boxer-animation.ts';
 import { actorSprite } from '../src/fight/boxer-animation.ts';
@@ -351,6 +351,90 @@ test('the contact frame, the hit zone and the displayed drawing agree', () => {
   b.round.dispose();
 });
 
+test('interrupting the two-boot windup freezes the struck drawing without keeping a live attack', () => {
+  for (const seat of ['p1', 'p2'] as const) {
+    for (const lethal of [false, true]) {
+      const b = branch(seat, 614);
+      if (lethal) b.me.hp = 11;
+      step(b, crouch(), crouch());
+      step(b, kick(), crouch());
+      let before = 0;
+      for (let i = 1; i < 50 && !b.me.stop; i++) {
+        before = drawn(b);
+        step(b, crouch(), i === 13 ? frame({ down: true }, [press('light')]) : crouch());
+      }
+      assert.equal(before, 21);
+      assert.equal(b.me.hp, lethal ? 0 : 229);
+      assert.equal(b.me.action, null);
+      assert.equal(b.other.hp, 200);
+      if (lethal) {
+        assert.equal(b.me.interruptedKickPose, undefined);
+      } else {
+        const stopped = b.me.stun;
+        assert.equal(stopped, moves.low.hitstun);
+        assert.equal(b.me.stop, moves.low.stop[1]);
+        const ordinary = { ...b.me };
+        delete ordinary.interruptedKickPose;
+        const geometry = fighterGeometry(ordinary, seat === 'p2', moves, 'animator');
+        assert.equal(geometry.hit.length, 0);
+        let ticks = 0;
+        while (b.me.stop && ticks < 20) {
+          assert.equal(drawn(b), before);
+          assert.equal(b.me.stun, stopped);
+          assert.deepEqual(fighterGeometry(b.me, seat === 'p2', moves, 'animator'), geometry);
+          step(b, idle());
+          ticks++;
+        }
+        assert.equal(ticks, Math.ceil(moves.low.stop[1] / dt));
+        assert.equal(b.me.interruptedKickPose, undefined);
+        assert.equal(drawn(b), 14);
+        assert.equal(b.me.stun, stopped);
+        step(b, idle());
+        assert.equal(b.me.stun, stopped - dt);
+      }
+      b.round.dispose();
+    }
+  }
+});
+
+test('a saved interruption restores the frozen drawing and rejects impossible pose context', () => {
+  const state = createFightState('street', true, { p1: 'boxer', p2: 'animator', controllers: { p1: 'human', p2: 'ai' } });
+  state.phase = 'fighting'; state.countdown = 0; state.training.dummy = 'cpu';
+  const session = new FightSession('street', true, state);
+  for (let i = 0; i < 150 && !state.worker.stop; i++) {
+    session.stepFrame(frame({ right: true, down: true }, i % 30 ? [] : [press('light')]));
+  }
+  assert.equal(state.worker.interruptedKickPose, 21);
+  session.pause();
+  session.stepFrame(idle());
+  assert.equal(state.worker.interruptedKickPose, 21);
+  session.resume();
+  const raw = serializeTrainingSnapshot(state, { speed: 1, hitboxes: false });
+  const restored = restoreTrainingSnapshot(parseTrainingSnapshot(raw));
+  assert.equal(idleFallbackPose('animator', restored.worker, restored.time), 21);
+  for (const patch of [{ interruptedKickPose: 14 }, { stop: 0 }, { reaction: 'down' }]) {
+    const data = JSON.parse(raw);
+    Object.assign(data.state.worker, patch);
+    assert.throws(() => parseTrainingSnapshot(JSON.stringify(data)), /interruptedKickPose/);
+  }
+  for (let i = 0; i < 9; i++) {
+    session.stepFrame(idle());
+    stepFight(restored, idleInput(), dt);
+    assert.equal(restored.worker.stop, state.worker.stop);
+    assert.equal(restored.worker.interruptedKickPose, state.worker.interruptedKickPose);
+    assert.equal(restored.worker.stun, state.worker.stun);
+  }
+  assert.equal(idleFallbackPose('animator', restored.worker, restored.time), 14);
+  const retry = restoreTrainingSnapshot(parseTrainingSnapshot(raw));
+  const retrySession = sessionOf(retry);
+  retrySession.training.stageExchange(614);
+  assert.equal(retry.worker.interruptedKickPose, undefined);
+  assert.equal(retry.worker.stop, 0);
+  retrySession.dispose();
+  sessionOf(restored).dispose();
+  session.dispose();
+});
+
 test('hitstop holds the contact drawing, and released versus held Down choose the landing stance', () => {
   const b = branch('p1', 560);
   step(b, kick());
@@ -511,5 +595,5 @@ test('the stand guide, the shared touch panel and the DEV viewer expose the crou
 });
 
 test('the crouch kick integration moves the rules identity', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 182, 'the current rules identity version is pinned');
+  assert.equal(RULES_IDENTITY_VERSION, 183, 'the current rules identity version is pinned');
 });

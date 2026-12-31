@@ -12,7 +12,9 @@ export class ReactionComponent {
   frozen(dt: number): boolean {
     const f = this.state;
     if (f.stop <= 0) return false;
-    f.stop = Math.max(0, f.stop - dt); return true;
+    f.stop = Math.max(0, f.stop - dt);
+    if (!f.stop) delete f.interruptedKickPose;
+    return true;
   }
   advance(dt: number): void {
     const f = this.state;
@@ -52,6 +54,7 @@ export class ReactionComponent {
     // every launch, knockdown and KO priority keep running unchanged.
     f.lowHurt = f.crouch && f.y === 0 && (move.reaction === 'light' || move.reaction === 'heavy');
     f.sliderJabReact = false;
+    delete f.interruptedKickPose;
     this.returnFromEdge();
     f.stun = move.hitstun; f.dodge = 0; f.hurt = .28; f.invulnerable = invulnerable;
     f.action = null; f.dash = null; f.blocking = false; f.crouch = false;
@@ -70,6 +73,7 @@ export class ReactionComponent {
     f.action = null; f.dash = null; f.blocking = false; f.crouch = false;
     f.lowHurt = false;
     f.sliderJabReact = false;
+    delete f.interruptedKickPose;
     f.reaction = 'down'; f.knockback = direction * hit.push * 12;
   }
 }

@@ -8,6 +8,7 @@ import { opponentSeat, seatSlot } from './state.ts';
 import type { Fight, Seat } from './types.ts';
 
 export const GRANDMA_SPACING = 540;
+const REPEAT_MEMORY = 1.65;
 
 const footwork = {
   worker:   { range: 390, reset: .38, burst: 2 },
@@ -47,7 +48,7 @@ export function readContact(s: Fight, seat: Seat, kind: Attack, exec: number, lo
   const family = hitBaseCommand(kind);
   read.streak = read.family === family && s.time < read.expires ? Math.min(8, read.streak + 1) : 1;
   read.family = family;
-  read.expires = s.time + 1.65;
+  read.expires = s.time + REPEAT_MEMORY;
   read.low = low;
   read.replyUntil = read.guardUntil = 0;
   const threshold = s.difficulty === 'street' ? 2 : 4;
@@ -61,7 +62,7 @@ export function readContact(s: Fight, seat: Seat, kind: Attack, exec: number, lo
 }
 
 // An anticipated repeat can be baited. Commit to the level already seen, even if the player switches.
-export function answerPressure(context: CombatContext, seat: Seat, dt: number, counter: (gap: number) => boolean): boolean {
+export function answerPressure(context: CombatContext, seat: Seat, dt: number, counter: (gap: number) => boolean, exposed = false): boolean {
   const s = context.state, read = s.tactics[seat], slot = seatSlot[seat], me = s[slot];
   const p = s[seatSlot[opponentSeat(seat)]], gap = (p.x - me.x) * me.facing;
   if (gap <= 0 || p.hp <= 0 || me.blind > 0 || me.stun > 0 || me.reaction || me.y > 0 || me.dash) return false;
@@ -74,6 +75,8 @@ export function answerPressure(context: CombatContext, seat: Seat, dt: number, c
     if (attack.time >= move.windup + move.active) {
       read.guardUntil = 0;
       read.replyUntil = s.time + .32;
+      // Waiting out a predicted punch protects the feet. Its miss still confirms the pattern.
+      if (exposed && s.difficulty === 'street') read.expires = s.time + REPEAT_MEMORY;
       me.crouch = false;
     }
   }
@@ -95,7 +98,7 @@ export function answerPressure(context: CombatContext, seat: Seat, dt: number, c
   if (s.time >= read.guardUntil || me.guard < 20) return false;
   // A long boot can still connect across a full body width beyond the root reach.
   const reach = read.family ? context.moves[read.family].range : 0;
-  if (gap > Math.max(460, reach + 160)) return false;
+  if (!exposed && gap > Math.max(460, reach + 160)) return false;
   return context.abilities.request(s, seat, 'block', () => {
     me.blocking = true;
     me.crouch = read.low;
