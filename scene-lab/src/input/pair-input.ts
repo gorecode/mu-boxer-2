@@ -23,7 +23,7 @@
  */
 import type { FightInput } from '../fight/control-input.ts';
 import { fightInput } from '../fight/control-input.ts';
-import { spaceOnControl, typingTarget } from '../fight/device-input.ts';
+import { spaceOnControl, touchDashContext, typingTarget } from '../fight/device-input.ts';
 import { directionFrame, idleInput } from '../fight/model.ts';
 import type { Attack } from '../fight/moves.ts';
 import type { DirectionFrame, InputEvent, PressButton, Seat } from '../fight/types.ts';
@@ -339,11 +339,11 @@ export class PairInputAdapter {
    * Held directions and strikes are recorded while combat sampling is on, the
    * way a seated keyboard records them; a press without a touch seat is dropped.
    */
-  touchDown(pointerId: number, action: PairTouchAction): void {
+  touchDown(pointerId: number, action: PairTouchAction, context?: DirectionFrame): void {
     const seat = this.disposed ? null : this.touchSeat();
     if (!seat) return;
     this.seats[seat].touch.set(pointerId, action);
-    if (this.isActiveNow()) this.commitTouch(seat, action);
+    if (this.isActiveNow()) this.commitTouch(seat, action, context);
   }
 
   /**
@@ -918,6 +918,7 @@ export function attachPairTouch(root: ParentNode, adapter: PairInputAdapter, sig
     const tapButton = isTechniqueButton(button);
     button.addEventListener('pointerdown', event => {
       event.preventDefault();
+      if (button.getAttribute('aria-disabled') === 'true') return;
       try { button.setPointerCapture(event.pointerId); } catch { /* Pointer already gone. */ }
       button.classList.add('active');
       if (tapButton) {
@@ -928,7 +929,7 @@ export function attachPairTouch(root: ParentNode, adapter: PairInputAdapter, sig
         return;
       }
       pointers.set(event.pointerId, { action, button });
-      adapter.touchDown(event.pointerId, action);
+      adapter.touchDown(event.pointerId, action, touchDashContext(button));
     }, { signal });
     button.addEventListener('pointermove', event => {
       // Past the tap slop the finger is scrolling the list: the shared layer

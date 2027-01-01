@@ -2,11 +2,10 @@ import { i18n } from '../i18n/index.ts';
 import { visibleFocusables } from '../input/pad-nav.ts';
 import type { PairDeviceId } from '../input/pair-seats.ts';
 import { createMenuKeyboard } from '../game/menu-nav.ts';
-import { versusCommand, versusGuideEntries, versusRecipeLabels } from '../game/versus-guide.ts';
+import { directTouchCommand, versusGuideEntries, versusRecipeLabels } from '../game/versus-guide.ts';
 import { typingTarget } from './device-input.ts';
 import { FightRenderer, loadSpriteImages, loadedSpriteCategories, type Assets } from './render.ts';
 import { FIGHTERS, lineupSpriteCategories, type FighterRegistry } from './fighters.ts';
-import { fighterTouchInputs } from './shell.ts';
 import { fighterDisplayName } from './presentation.ts';
 import { guidePreviewCrop } from './guide-frame.ts';
 import type { CharacterId } from './types.ts';
@@ -106,24 +105,13 @@ function entryLabel(entry: GuideEntry): string {
   return copy.label;
 }
 
-/** Direct Shot / Dog panel buttons replace the keyboard chord on touch. */
-function directTouchCommand(entry: GuideEntry, device: GuideDevice, facing: 1 | -1, character: CharacterId, registry: FighterRegistry): string | null {
-  if (device !== 'touch') return null;
-  const inputs = fighterTouchInputs(character, registry);
-  if ((entry.move === 'shot' || entry.move === 'shotDown' || entry.id === 'dogSummon') &&
-    (entry.move ? inputs.includes(entry.move) : inputs.includes('dogSummon'))) {
-    return versusCommand(entry, pairDevice(device), 'p1', facing, character, registry);
-  }
-  return null;
-}
-
 /** Keycaps for buttons and directions; step separators stay outside the caps so "then" is not another arrow key. */
 function commandNodes(entry: GuideEntry, device: GuideDevice, facing: 1 | -1, character: CharacterId, registry: FighterRegistry): Node[] {
-  const direct = directTouchCommand(entry, device, facing, character, registry);
+  const direct = device === 'touch' && directTouchCommand(entry, character, registry);
   if (direct) {
     const key = document.createElement('kbd');
     key.className = 'guide-key';
-    key.textContent = direct;
+    key.textContent = direct.label;
     return [key];
   }
   const labels = versusRecipeLabels(pairDevice(device), 'p1', facing, character, registry);

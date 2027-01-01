@@ -125,6 +125,8 @@ kbd { font-family: inherit; display: inline-flex; justify-content: center; align
 .direction-controls, .attack-controls { display: flex; gap: 6px; }
 .touch-controls button { width: 48px; min-height: 48px; border: 1px solid #725048; background: #30212b; color: #efd1b6; font-size: 18px; touch-action: none; }
 .attack-controls button { width: auto; min-width: 48px; padding: 0 10px; font-size: 9px; }
+.touch-controls button[data-dash-facing][aria-disabled="true"] { color: #b6a5a9; border-style: dashed; }
+.touch-controls button[data-dash-facing][aria-disabled="false"]:not(.active) { background: #e4a64c; color: #171416; border-color: #ffe0aa; }
 .touch-controls button.active { background: #d78d6b; color: #20121a; }
 .arena-shell:fullscreen { width: 100vw; height: 100vh; background: #0e0c11; border: 0; display: grid; place-items: center; }
 .arena-shell:fullscreen #arena { width: min(100vw, 177.778vh); height: min(56.25vw, 100vh); }

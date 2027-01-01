@@ -4,7 +4,7 @@ import { fighterGeometry, fighterFaceZones } from './geometry.ts';
 import { BOXER_BODY_JAB_GEOMETRY, boxerBodyJabForSlot } from './matchup-calibration.ts';
 import { moves } from './moves.ts';
 import type { FightView as Fight, FighterView as Fighter, DeepReadonly, FightEvent, CharacterId } from './types.ts';
-import { arenaSlotPlan, arenaSeatMarkers, seatMarkerCompensation, seatMarkerViewport, SEAT_MARKER, type ArenaSlot, type SeatMarkerBox } from './slot-draw.ts';
+import { arenaSlotPlan, arenaSeatMarkers, seatMarkerCompensation, seatMarkerViewport, SEAT_MARKER, SEAT_STRIP_HEIGHT, type ArenaSlot, type SeatMarkerBox, type ViewTransform } from './slot-draw.ts';
 import { dogSprites, fighterSprites, fighterAnchor, hairWhirlSprites } from './sprite.ts';
 import { officerSummonCel } from './dog-animation.ts';
 import { dogCallTiming } from './difficulty.ts';
@@ -34,13 +34,12 @@ import { STARLIGHT_FLASH_ORIGIN, STARLIGHT_LINING, starlightReveal, starlightWor
 
 export type { SpriteCategory, SpriteFrame, SpriteManifest } from './sprite.ts';
 export { FightAudio } from './fight-audio.ts';
-export interface ViewTransform { scale: number; x: number; y: number }
 export const identityView = (): ViewTransform => ({ scale: 1, x: 0, y: 0 });
 /** Raster scales of the arena backing store; drawing always uses the 1600 × 900 logical coordinates. */
 export type RasterScale = 1 | 0.25;
 export const supportedRasterScale = (value: number | undefined): RasterScale => value === 0.25 ? 0.25 : 1;
 export const logicalArena = { width: combatData.arena.width, height: combatData.arena.height } as const;
-export type { ArenaSlot, ArenaSlotDraw, ArenaSlotPlan } from './slot-draw.ts';
+export type { ArenaSlot, ArenaSlotDraw, ArenaSlotPlan, ViewTransform } from './slot-draw.ts';
 export { arenaSlotPlan } from './slot-draw.ts';
 export type SpriteImages = { [K in SpriteCategory]: HTMLImageElement[] };
 export interface Assets extends SpriteImages {
@@ -1508,6 +1507,15 @@ export class FightRenderer {
     c.save();
     c.translate(view.x, view.y); c.scale(view.scale, view.scale);
     this.drawPlate(workerHasShovel(this.assets, s.match));
+    if (this.seatMarkers) {
+      const scale = seatMarkerCompensation(view.scale, c.canvas.clientWidth / logicalArena.width);
+      if (scale > 1) {
+        const { left, right, bottom } = seatMarkerViewport(view, logicalArena);
+        const height = SEAT_STRIP_HEIGHT * scale;
+        c.fillStyle = '#21191f';
+        c.fillRect(left, bottom - height, right - left, height);
+      }
+    }
     if (this.shadows) for (const f of [s.player, s.worker]) {
       if (skyBellyMarker(f, this.catalog())) continue; // The locked landing marker is the floor cue while the body is above it.
       const flying = f.action?.kind === 'grandmaUmbrellaFlight' && f.y > 0;

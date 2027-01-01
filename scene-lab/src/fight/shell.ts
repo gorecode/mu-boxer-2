@@ -10,7 +10,8 @@ import { settings } from '../game/settings-store.ts';
 import { FIGHTERS, type FighterRegistry } from './fighters.ts';
 import { fighterDisplayName, fighterDisplayNameGenitive } from './presentation.ts';
 import type { GuideButton } from './move-guide.ts';
-import type { CharacterId } from './types.ts';
+import { dashAvailable } from './dash.ts';
+import type { CharacterId, FightView, Seat } from './types.ts';
 
 export interface FightShellOptions {
   /** Page masthead; the embedded game host has none. */
@@ -275,9 +276,12 @@ export const TOUCH_BUTTON_KEYS = {
   angelika: standardButtons,
 } as const satisfies Record<CharacterId, Record<GuideButton, string>>;
 
-/** The label-key row of one fighter; the shared core answers for an id without its own row. */
-export function touchButtonKeys(character: CharacterId): typeof TOUCH_BUTTON_KEYS[keyof typeof TOUCH_BUTTON_KEYS] {
-  return TOUCH_BUTTON_KEYS[character as keyof typeof TOUCH_BUTTON_KEYS] ?? TOUCH_BUTTON_KEYS.boxer;
+/** An extra fighter inherits its control path's labels. Only a seat without a dodge can dedicate that button to Dash. */
+export function touchButtonKeys(character: CharacterId, source: FighterRegistry = FIGHTERS) {
+  const fighter = source.has(character) ? source.descriptor(character) : undefined;
+  const keys = TOUCH_BUTTON_KEYS[character as keyof typeof TOUCH_BUTTON_KEYS] ?? TOUCH_BUTTON_KEYS[fighter?.control ?? 'boxer'];
+  const directDash = !!fighter?.grants.includes('dash') && !fighter.grants.includes('dodge');
+  return { ...keys, directDash, dodge: directDash ? 'hud:touch.dash' as const : keys.dodge };
 }
 
 /** Keycaps of the solo keyboard seat: the primary code of every guide button, read fresh. */
@@ -320,19 +324,34 @@ export function applyControlsHint(root: ParentNode): void {
 }
 
 /**
- * Relabels the shared leg buttons for the fighter the free-practice seat drives
+ * Relabels the shared attack and movement buttons for the fighter the free-practice seat drives
  * (#303), the same rewrite the HUD seats use: the `data-i18n` key changes too,
  * so a later locale change re-applies the same fighter's technique names. The
  * keycap part follows the live profile (#305) exactly like `applyTouchKeyHints`.
  */
-export function applyTouchFighter(root: ParentNode, character: CharacterId): void {
-  const keys = touchButtonKeys(character);
-  const paint = (input: string, key: string): void => {
-    const button = root.querySelector(`[data-input="${input}"]`);
+export function applyTouchFighter(root: ParentNode, character: CharacterId, source: FighterRegistry = FIGHTERS): void {
+  const keys = touchButtonKeys(character, source);
+  const paint = (input: string, key: string) => {
+    const button = root.querySelector<HTMLElement>(`[data-input="${input}"]`);
     if (!button) return;
     button.setAttribute('data-i18n', key);
     button.textContent = i18n.t(key, touchKeycaps());
+    return button;
   };
+  const movement = paint('dodge', keys.dodge);
+  movement?.toggleAttribute('data-direct-dash', keys.directDash);
+  if (movement && !keys.directDash) {
+    delete movement.dataset.dashFacing;
+    movement.removeAttribute('aria-disabled');
+  }
   paint('leadKick', keys.leadKick);
   paint('rearKick', keys.rearKick);
+}
+
+export function syncTouchDash(button: HTMLElement | null, fight: FightView, seat: Seat): void {
+  if (!button?.hasAttribute('data-direct-dash')) return;
+  const facing = String((seat === 'p1' ? fight.player : fight.worker).facing);
+  const disabled = String(!dashAvailable(fight, seat));
+  if (button.dataset.dashFacing !== facing) button.dataset.dashFacing = facing;
+  if (button.getAttribute('aria-disabled') !== disabled) button.setAttribute('aria-disabled', disabled);
 }

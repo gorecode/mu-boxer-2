@@ -14,7 +14,7 @@ import {
   type GuideStep,
   type RecipeLabels,
 } from '../fight/move-guide.ts';
-import { TOUCH_BUTTON_KEYS, fighterTouchInputs } from '../fight/shell.ts';
+import { TOUCH_BUTTON_KEYS, fighterTouchInputs, touchButtonKeys } from '../fight/shell.ts';
 import { keyboardButtonLabels, padButtonLabels } from './controls.ts';
 import { settings } from './settings-store.ts';
 import type { CharacterId, Seat } from '../fight/types.ts';
@@ -593,21 +593,9 @@ type TouchButtonKey = typeof TOUCH_BUTTON_KEYS[keyof typeof TOUCH_BUTTON_KEYS][G
  */
 const panelButtonName = (key: TouchButtonKey): string => i18n.t(key).split(' · ')[0]!;
 
-/**
- * Label-key row of one fighter: the shared vocabulary names the shipping ids;
- * a registered fighter without its own row prints the labels of its declared
- * control path (#580), and the shared Boxer core stays the last resort.
- */
-const touchKeys = (character: CharacterId, source: FighterRegistry): typeof TOUCH_BUTTON_KEYS[keyof typeof TOUCH_BUTTON_KEYS] => {
-  const own = TOUCH_BUTTON_KEYS[character as keyof typeof TOUCH_BUTTON_KEYS];
-  if (own) return own;
-  const control = source.has(character) ? source.descriptor(character).control : 'boxer';
-  return TOUCH_BUTTON_KEYS[control];
-};
-
 /** Touch button names of one fighter: the active panel's own labels (#463). */
 const touchLabels = (character: CharacterId, facing: 1 | -1, source: FighterRegistry): RecipeLabels => {
-  const keys = touchKeys(character, source);
+  const keys = touchButtonKeys(character, source);
   return {
     directions: keyboardLabels(facing).directions,
     buttons: {
@@ -645,23 +633,27 @@ function stepText(step: GuideStep, labels: RecipeLabels, facing: 1 | -1): string
   return parts.join(' + ');
 }
 
-/**
- * The direct button name of the panel row that owns one (#573, #522): the name
- * part of the panel label, the way the leg buttons print in a guide command.
- */
-const shotButtonName = (key: 'hud:touch.officerShot' | 'hud:touch.officerShotDown'): string => i18n.t(key).split(' · ')[0]!;
+/** Direct touch shortcuts share their label and physical control across guides. */
+export function directTouchCommand(entry: GuideEntry, character: CharacterId, source: FighterRegistry) {
+  if (entry.id === 'dash') {
+    const keys = touchButtonKeys(character, source);
+    return keys.directDash ? { action: 'dodge', label: i18n.t(keys.dodge) } : null;
+  }
+  if (entry.move !== 'shot' && entry.move !== 'shotDown' && entry.id !== 'dogSummon') return null;
+  const inputs = fighterTouchInputs(character, source);
+  if ((entry.move === 'shot' || entry.move === 'shotDown') && inputs.includes(entry.move)) {
+    const key = entry.move === 'shot' ? 'hud:touch.officerShot' : 'hud:touch.officerShotDown';
+    return { action: entry.move, label: i18n.t(key).split(' · ')[0]! };
+  }
+  if (entry.id === 'dogSummon' && inputs.includes('dogSummon')) {
+    return { action: 'dogSummon', label: i18n.t('hud:touch.officerDog').split(' · ')[0]! };
+  }
+  return null;
+}
 
 export function versusCommand(entry: GuideEntry, device: PairDeviceId | null, seat: Seat, facing: 1 | -1, character: CharacterId, source: FighterRegistry): string {
-  // A touch panel with the direct Shot buttons (#573, #522) fires each granted
-  // aim on that tap alone: the guide quotes the button, not the keyboard chord.
-  if (device?.kind === 'touch' && (entry.move === 'shot' || entry.move === 'shotDown') &&
-    fighterTouchInputs(character, source).includes(entry.move)) {
-    return shotButtonName(entry.move === 'shot' ? 'hud:touch.officerShot' : 'hud:touch.officerShotDown');
-  }
-  // The touch panel's direct dog button (#569) sends the call on that tap alone.
-  if (device?.kind === 'touch' && entry.id === 'dogSummon' && fighterTouchInputs(character, source).includes('dogSummon')) {
-    return i18n.t('hud:touch.officerDog').split(' · ')[0]!;
-  }
+  const shortcut = device?.kind === 'touch' && directTouchCommand(entry, character, source);
+  if (shortcut) return shortcut.label;
   const labels = versusRecipeLabels(device, seat, facing, character, source);
   return entry.steps.map(step => stepText(step, labels, facing)).join(entry.alternatives ? ' / ' : ' → ');
 }
@@ -719,11 +711,8 @@ const directionActions: Record<GuideDirection, readonly string[]> = {
  * layout consumer composes the group without re-parsing the printed command.
  */
 export function rowTouchActions(entry: GuideEntry, character: CharacterId, source: FighterRegistry): readonly string[] {
-  const inputs = fighterTouchInputs(character, source);
-  // A direct touch command replaces the chord: the row needs that button alone.
-  if (entry.move === 'shot' && inputs.includes('shot')) return ['shot'];
-  if (entry.move === 'shotDown' && inputs.includes('shotDown')) return ['shotDown'];
-  if (entry.id === 'dogSummon' && inputs.includes('dogSummon')) return ['dogSummon'];
+  const shortcut = directTouchCommand(entry, character, source);
+  if (shortcut) return [shortcut.action];
   const actions = new Set<string>();
   for (const step of entry.steps) {
     for (const dir of step.hold ?? []) for (const action of directionActions[dir]) actions.add(action);

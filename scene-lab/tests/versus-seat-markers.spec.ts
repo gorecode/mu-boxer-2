@@ -81,6 +81,10 @@ async function expectReadablePlates(page: Page): Promise<void> {
     // No clip: the whole compensated rect fits into the laid-out canvas.
     expect(cssX, `${seat} plate left edge`).toBeGreaterThanOrEqual(-0.5);
     expect(cssY, `${seat} plate top edge`).toBeGreaterThanOrEqual(-0.5);
+    if (scale > 1) {
+      const floor = (combatData.arena.ground * view.scale + view.y) * cssWidth / combatData.arena.width;
+      expect(cssY, `${seat} stays below the fighting surface`).toBeGreaterThan(floor);
+    }
     expect(cssX + cssW, `${seat} plate right edge`).toBeLessThanOrEqual(cssWidth + 0.5);
     expect(cssY + cssH, `${seat} plate bottom edge`).toBeLessThanOrEqual(cssHeight + 0.5);
     // Really drawn at that geometry, in the seat's own color family.
@@ -315,6 +319,40 @@ test('identical workers get the plates too', async ({ page }) => {
   await expectPlate(page, 'p1');
   await expectPlate(page, 'p2');
   expect(errors).toEqual([]);
+});
+
+test('compact Worker mirrors keep the strip through a sweep, fall and rotation', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await openIdentical(page, 'worker');
+  await expectReadablePlates(page);
+  await page.keyboard.down('KeyD');
+  await page.keyboard.down('ArrowLeft');
+  await page.clock.runFor(750);
+  await page.keyboard.up('KeyD');
+  await page.keyboard.up('ArrowLeft');
+  await page.clock.runFor(150);
+  await page.keyboard.down('KeyD');
+  await page.keyboard.press('KeyU');
+  await page.keyboard.up('KeyD');
+  await page.clock.runFor(900);
+  expect(await num(page, 'worker-x')).toBeLessThan(await num(page, 'player-x'));
+  await expectReadablePlates(page);
+  await page.keyboard.down('KeyA');
+  await page.keyboard.down('ArrowLeft');
+  await page.clock.runFor(1880);
+  await page.keyboard.up('KeyA');
+  await page.keyboard.up('ArrowLeft');
+  await page.clock.runFor(80);
+  await page.keyboard.press('KeyN');
+  await page.clock.runFor(320);
+  expect(await attr(page, 'player-action')).toBe('sweep');
+  await expectReadablePlates(page);
+  await page.clock.runFor(450);
+  expect(await attr(page, 'worker-reaction')).toBe('down');
+  await expectReadablePlates(page);
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.clock.runFor(64);
+  await expectReadablePlates(page);
 });
 
 test('the solo fight host keeps the arena free of seat plates', async ({ page }) => {

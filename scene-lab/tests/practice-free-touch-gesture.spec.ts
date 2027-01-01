@@ -529,6 +529,34 @@ test.describe('free practice touch gestures', () => {
       'a fresh tap after the pause still starts the kick').toBe(true);
   });
 
+  test('recording the Worker gives the dummy a direct Dash and returns Dodge to the Boxer', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'explicit viewport and touch input');
+    await openBoxer(page);
+    const dash = page.locator(button('dodge'));
+    await expect(dash).toHaveText('ОТСКОК');
+    await page.keyboard.press('Escape');
+    const setup = page.locator('#practice-free-setup');
+    await setup.locator('[data-rec=record]').tap();
+    await expect(arena(page)).toHaveAttribute('data-free-recorder', 'recording');
+    await expect(dash).toHaveText('РЫВОК');
+    const finger = oneFinger(page, await page.context().newCDPSession(page));
+    const left = await reach(page, 'left');
+    await finger.downAt(left.x, left.y);
+    expect(await runUntil(page, 2000, async () => await dash.getAttribute('aria-disabled') === 'false')).toBe(true);
+    await finger.up();
+    await dash.tap();
+    await page.clock.runFor(64);
+    await expect(arena(page)).toHaveAttribute('data-worker-dash', /startup|travel/);
+    await page.clock.runFor(700);
+    expect(Number(await attr(page, 'worker-x'))).toBeLessThan(Number(await attr(page, 'player-x')));
+    await page.keyboard.press('Escape');
+    await setup.locator('[data-rec=finish]').tap();
+    await expect(arena(page)).toHaveAttribute('data-free-recorder-slot', 'worker');
+    await expect(dash).toHaveText('ОТСКОК');
+    await expect(dash).not.toHaveAttribute('data-dash-facing');
+    await expect(dash).not.toHaveAttribute('aria-disabled');
+  });
+
   test('the Officer Dog tap commits once and a normal follow-up still acts (#725)', async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop', 'explicit viewport with touch emulation');
     await page.setViewportSize({ width: 390, height: 844 });

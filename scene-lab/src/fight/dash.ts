@@ -1,6 +1,6 @@
 import { combatData } from './combat-data.ts';
 import { opponentSeat, seatRuntime, seatSlot } from './state.ts';
-import type { Fight, Fighter, Seat } from './types.ts';
+import type { Fight, Fighter, FightView, Seat } from './types.ts';
 
 /**
  * The side-change dash (#441): one shared rule every playable character and both seats run.
@@ -44,7 +44,7 @@ export function dashProgress(dash: NonNullable<Fighter['dash']>): number {
  * ahead, room to land behind it and no dash or back-dodge in flight. A taken hit, a
  * knockdown, the rise, a stun, an own move and a running series all keep it unavailable.
  */
-export function dashAvailable(s: Fight, seat: Seat): boolean {
+export function dashAvailable(s: FightView, seat: Seat): boolean {
   const p = s[seatSlot[seat]], o = s[seatSlot[opponentSeat(seat)]], tuning = combatData.dash;
   if (s.phase !== 'fighting' || s.transfer || s.ending) return false;
   if (p.hp <= 0 || p.dash || p.dashCooldown > 0 || p.y !== 0 || p.action || p.reaction || p.stun > 0 || p.dodge > 0) return false;

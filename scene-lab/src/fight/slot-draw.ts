@@ -1,3 +1,4 @@
+import { combatData } from './combat-data.ts';
 import { FIGHTERS, fighterControlFamily, type FighterRegistry } from './fighters.ts';
 import type { Attack } from './moves.ts';
 import type { CharacterId, FightView as Fight, MatchConfig } from './types.ts';
@@ -35,6 +36,7 @@ export const SEAT_MARKER = { width: 84, height: 40, text: 30, gap: 6, pad: 8 } a
  */
 export const SEAT_MARKER_MIN_TEXT = 16;
 
+export interface ViewTransform { scale: number; x: number; y: number }
 export interface SeatAnchor { x: number; y: number }
 export interface SeatMarkerBox { left: number; top: number; width: number; height: number }
 export interface SeatMarkerViewport { left: number; right: number; bottom: number }
@@ -44,7 +46,7 @@ export interface SeatMarkerViewport { left: number; right: number; bottom: numbe
  * transform: the renderer passes its own view and the logical arena, so the
  * markers share the letterbox/camera window the frame is drawn into.
  */
-export function seatMarkerViewport(view: { scale: number; x: number; y: number }, arena: { width: number; height: number }): SeatMarkerViewport {
+export function seatMarkerViewport(view: ViewTransform, arena: { width: number; height: number }): SeatMarkerViewport {
   return {
     left: view.x === 0 ? 0 : -view.x / view.scale,
     right: (arena.width - view.x) / view.scale,
@@ -65,6 +67,23 @@ export function seatMarkerCompensation(viewScale: number, cssPerLogical: number)
   return screen > 0 ? Math.max(1, SEAT_MARKER_MIN_TEXT / (SEAT_MARKER.text * screen)) : 1;
 }
 
+export const SEAT_STRIP_HEIGHT = SEAT_MARKER.height + SEAT_MARKER.gap + SEAT_MARKER.pad;
+
+const FOOT_ROOM = 24;
+export function seatMarkerInset(cssWidth: number): number {
+  const scale = seatMarkerCompensation(1, cssWidth / combatData.arena.width);
+  return scale > 1 ? SEAT_STRIP_HEIGHT * scale + FOOT_ROOM : 0;
+}
+
+// Enlarged badges need their own floor space even when the camera follows a fall.
+export function seatMarkerView(view: ViewTransform, cssWidth: number): ViewTransform {
+  const { width, height, ground } = combatData.arena;
+  const scale = seatMarkerCompensation(view.scale, cssWidth / width);
+  if (scale === 1) return view;
+  const lowerEdge = ground + FOOT_ROOM + SEAT_STRIP_HEIGHT * scale;
+  return { ...view, y: Math.min(view.y, height - lowerEdge * view.scale) };
+}
+
 /**
  * Plate rectangles for both seats (#290): each plate sits under its own seat's
  * anchor — never «left = P1» — near anchors push apart so both stay readable
@@ -77,18 +96,18 @@ export function arenaSeatMarkers(anchors: { p1: SeatAnchor; p2: SeatAnchor }, vi
   const width = SEAT_MARKER.width * scale, height = SEAT_MARKER.height * scale;
   const gap = SEAT_MARKER.gap * scale, pad = SEAT_MARKER.pad * scale;
   const half = width / 2;
-  let p1x = anchors.p1.x, p2x = anchors.p2.x;
-  const overlap = width + pad * 2 - Math.abs(p2x - p1x);
-  if (overlap > 0) {
-    const shift = overlap / 2;
-    if (anchors.p1.x <= anchors.p2.x) { p1x -= shift; p2x += shift; }
-    else { p1x += shift; p2x -= shift; }
-  }
-  const clampX = (x: number): number => Math.min(Math.max(x, visible.left + pad + half), visible.right - pad - half);
-  const clampTop = (anchor: SeatAnchor): number => Math.min(anchor.y + gap, visible.bottom - pad - height);
+  const first = anchors.p1.x <= anchors.p2.x;
+  const left = first ? anchors.p1 : anchors.p2, right = first ? anchors.p2 : anchors.p1;
+  const separation = width + pad * 2;
+  const push = Math.max(0, separation - (right.x - left.x)) / 2;
+  const min = visible.left + pad + half, max = visible.right - pad - half;
+  const leftX = Math.max(min, Math.min(left.x - push, max - separation));
+  const rightX = Math.min(max, Math.max(right.x + push, leftX + separation));
+  const floor = visible.bottom - pad - height;
   const box = (x: number, anchor: SeatAnchor): SeatMarkerBox =>
-    ({ left: clampX(x) - half, top: clampTop(anchor), width, height });
-  return { p1: box(p1x, anchors.p1), p2: box(p2x, anchors.p2) };
+    ({ left: x - half, top: scale > 1 ? floor : Math.min(anchor.y + gap, floor), width, height });
+  const a = box(leftX, left), b = box(rightX, right);
+  return first ? { p1: a, p2: b } : { p1: b, p2: a };
 }
 
 /**

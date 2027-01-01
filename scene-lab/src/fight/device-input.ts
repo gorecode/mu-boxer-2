@@ -22,6 +22,13 @@ const directButtons = new Set<Button>(['long', 'overhand', 'backfist', 'ram', 'c
 const TYPING = 'input:not([type=checkbox]),select,textarea,[contenteditable=true]';
 const ACTIVATABLE = 'button,a,input,summary';
 
+// A direct dash captures forward at contact without injecting a movement edge.
+export function touchDashContext(button: HTMLElement): DirectionFrame | undefined {
+  const facing = button.dataset.dashFacing;
+  if (!facing) return;
+  return { left: facing === '-1', right: facing === '1', down: false, up: false, block: false };
+}
+
 /** Typing inside a form control never reaches the fight. */
 export function typingTarget(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && !!target.closest(TYPING);
@@ -236,12 +243,12 @@ export function createDeviceInput(
     button.addEventListener('keydown', event => {
       if (!['Space', 'Enter'].includes(event.code) || !active()) return;
       event.preventDefault(); event.stopPropagation();
-      if (event.repeat) return;
+      if (event.repeat || button.getAttribute('aria-disabled') === 'true') return;
       const duplicate = padDuplicate(action);
       keys.set(key, action); button.classList.add('active');
       const trace = latencyRecords(action, duplicate) ? traceId() : undefined;
       if (trace !== undefined) latency?.press({ source: 'keyboard', request: action, at: performance.now(), eventAt: event.timeStamp, trace });
-      if (!noteBinding(action, duplicate, trace)) latency?.refuse(trace, 'queue-full', performance.now());
+      if (!noteBinding(action, duplicate, trace, touchDashContext(button))) latency?.refuse(trace, 'queue-full', performance.now());
     }, { signal });
     button.addEventListener('keyup', event => {
       if (!['Space', 'Enter'].includes(event.code)) return;
@@ -249,7 +256,7 @@ export function createDeviceInput(
     }, { signal });
     button.addEventListener('blur', () => { keys.delete(key); if (directionButtons.has(action)) noteDirections(); button.classList.remove('active'); }, { signal });
     button.addEventListener('pointerdown', event => {
-      if (!syncScope()) return;
+      if (!syncScope() || button.getAttribute('aria-disabled') === 'true') return;
       event.preventDefault();
       try { button.setPointerCapture(event.pointerId); } catch { /* Pointer already gone. */ }
       const duplicate = padDuplicate(action);
@@ -257,10 +264,11 @@ export function createDeviceInput(
       if (trace !== undefined) latency?.press({ source: 'touch', request: action, at: performance.now(), eventAt: event.timeStamp, trace });
       // Keep the original chord until a clean lift commits the tap.
       const deferred = isScrollableAttackButton(button);
-      const context = deferred ? directionFrame(heldInput()) : undefined;
+      const dash = touchDashContext(button);
+      const context = deferred ? dash ?? directionFrame(heldInput()) : undefined;
       pointers.set(event.pointerId, { action, button, deferred });
       if (context !== undefined) taps.press(event.pointerId, { action, button, context, duplicate, trace }, event.clientX, event.clientY);
-      else if (!noteBinding(action, duplicate, trace)) latency?.refuse(trace, 'queue-full', performance.now());
+      else if (!noteBinding(action, duplicate, trace, dash)) latency?.refuse(trace, 'queue-full', performance.now());
       button.classList.add('active');
     }, { signal });
     button.addEventListener('pointermove', event => {

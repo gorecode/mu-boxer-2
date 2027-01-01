@@ -15,7 +15,7 @@ import { pad, padStatusText, type PadSnapshot } from '../input/gamepad.ts';
 import { createPadNavigation, visibleFocusables } from '../input/pad-nav.ts';
 import { padCaptureActive } from '../input/pad-capture.ts';
 import { applyDomTranslations, changeLocale, i18n, onLocaleChange } from '../i18n/index.ts';
-import { applyArenaCanvasName, applyControlsHint, applyHudFighters, applyTouchKeyHints, fighterTouchInputs } from './shell.ts';
+import { applyArenaCanvasName, applyControlsHint, applyHudFighters, applyTouchFighter, applyTouchKeyHints, fighterTouchInputs, syncTouchDash } from './shell.ts';
 import { createStoryHint, fighterName, lossCopy, matchupCallout, opponentAttackHint, opponentIdleHint, StoryTechnique, winCopy } from './presentation.ts';
 import { FIGHTERS, fighterControlFamily, fighterIdlePose, lineupSpriteCategories, type FighterRegistry } from './fighters.ts';
 import { ARENAS, type ArenaId, type ArenaMode, type ArenaRegistry } from './arenas.ts';
@@ -488,6 +488,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   // made from the pause settings acts at once; a profile change also drops any
   // held key so the old layout never keeps walking, blocking or striking.
   let boundProfile = settings().controls.keyboard.p1;
+  const dashButton = rootElement.querySelector<HTMLElement>('[data-input="dodge"]');
   const device = createDeviceInput(root, signal, () => !closed && (fight.phase === 'countdown' || fight.phase === 'fighting'), latency, () => soloKeyBindings(boundProfile));
   const offControls = subscribeSettings(() => {
     // The touch keycap hints ride every settings commit (#305): a keyboard
@@ -723,6 +724,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
    */
   function applyLineupPresentation(): void {
     if (!page) {
+      applyTouchFighter(rootElement, lineup.p1, fighters);
       const inputs = fighterTouchInputs(lineup.p1, fighters);
       for (const button of rootElement.querySelectorAll<HTMLButtonElement>('.touch-controls [data-input]')) {
         button.hidden = !inputs.includes(button.dataset.input!);
@@ -1142,7 +1144,8 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       if (phase === 'paused' && pauseCard) query<HTMLButtonElement>('resume')?.focus({ preventScroll: true });
     }
     // Host-specific practice UI has the final word over the shared callout.
-    practice?.refresh(fight);
+    if (practice) practice.refresh(fight);
+    else syncTouchDash(dashButton, fight, 'p1');
   }
   async function load(): Promise<void> {
     if (closed) return;
