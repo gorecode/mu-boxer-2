@@ -80,6 +80,7 @@ function demoScene(id: LessonId, plan: DemoPlan): IsolatedScene {
 /** Looping playback of one lesson demo; the evaluator verdict follows the drawn scene. */
 export class LessonDemo {
   readonly id: LessonId;
+  readonly startFacing: 1 | -1;
   private attempt: LessonAttempt;
   private readonly playback: ScenePlayback;
 
@@ -93,6 +94,7 @@ export class LessonDemo {
       onBeforeStep: fight => this.attempt.beforeStep(fight),
       onStep: fight => { this.attempt.observe(fight, fight.events); },
     });
+    this.startFacing = this.state.player.facing;
   }
 
   get state(): Fight { return this.playback.state; }

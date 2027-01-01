@@ -1411,6 +1411,57 @@ test.describe('touch-only versus', () => {
     }
   });
 
+  for (const locale of ['ru', 'en'] as const) {
+    test(`Angelika's three attack controls fit their labels and act independently in ${locale}`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'desktop', 'explicit viewport and touch input');
+      test.setTimeout(90_000);
+      await page.setViewportSize({ width: 320, height: 568 });
+      await pinRoundSeed(page);
+      await openLobby(page, locale);
+      for (const id of ['versus-mode-cpu', 'versus-seat-p1', 'versus-card-angelika', 'versus-ready-p1']) {
+        await page.locator('#' + id).tap();
+      }
+      await chooseCpuOpponent(page, 'worker', { touch: true });
+      await confirmArenaStep(page, { touch: true });
+      await waitFighting(page);
+      await expect(page.locator(panel('dodge'))).toBeHidden();
+      await expect(page.locator(panel('heavy'))).toHaveText(locale === 'ru' ? 'СИЛЬНЫЙ' : 'HEAVY');
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      for (const [width, height] of [[320, 568], [568, 320], [422, 195], [390, 844]] as const) {
+        await page.setViewportSize({ width, height });
+        await page.clock.runFor(64);
+        for (const action of ['block', 'light', 'heavy']) {
+          const selector = panel(action);
+          await expectInsideViewport(page, selector);
+          await expectReachable(page, selector);
+          const fits = await page.locator(selector).evaluate(button => {
+            const box = button.getBoundingClientRect();
+            const range = document.createRange();
+            range.selectNodeContents(button);
+            const text = range.getBoundingClientRect();
+            return box.width >= 44 && box.height >= 44 && text.width > 0 &&
+              text.left >= box.left && text.right <= box.right && text.top >= box.top && text.bottom <= box.bottom;
+          });
+          expect(fits, `${action} label and target at ${width}×${height}`).toBe(true);
+        }
+      }
+      const arena = page.locator('#arena');
+      const finger = touchFinger(page, await page.context().newCDPSession(page));
+      await finger.down(panel('block'));
+      await page.clock.runFor(50);
+      await expect(arena).toHaveAttribute('data-player-blocking', 'true');
+      await finger.up();
+      await page.clock.runFor(50);
+      await expect(arena).toHaveAttribute('data-player-blocking', 'false');
+      for (const [key, move] of [['light', 'angelikaNearPalm'], ['heavy', 'angelikaOverheadCrack']]) {
+        await page.locator(panel(key)).tap();
+        await page.clock.runFor(48);
+        await expect(arena).toHaveAttribute('data-player-action', move);
+        expect(await runUntil(page, 1500, () => idle(page))).toBe(true);
+      }
+    });
+  }
+
   test('the panel and the pause guide follow the fighter the touch seat picked', async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop', 'explicit viewport matrix');
     test.setTimeout(180_000);

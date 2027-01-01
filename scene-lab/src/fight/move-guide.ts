@@ -17,7 +17,12 @@ export interface GuideTap { dir: GuideDirection; taps?: 1 | 2 }
  * One command step: directions from `hold` stay pressed while the `seq` taps
  * and the button press happen; all parts of a step print joined by `+`.
  */
-export interface GuideStep { hold?: GuideDirection[]; seq?: GuideTap[]; button?: GuideButton }
+export interface GuideStep {
+  hold?: GuideDirection[];
+  seq?: GuideTap[];
+  button?: GuideButton;
+  afterSwap?: boolean;
+}
 export interface GuideCopy { label: string; use: string; limit: string }
 export interface GuideEntry {
   id: string;
@@ -77,8 +82,9 @@ export const padLabels = (facing: 1 | -1, buttons: Record<GuideButton, string> =
 });
 
 /** Recipe rendered as one line, e.g. `↓ + ← + N` or `→ ×2 + K`. */
-export function formatRecipe(steps: GuideStep[], labels: RecipeLabels, facing: 1 | -1): string {
+export function formatRecipe(steps: GuideStep[], labels: RecipeLabels, startFacing: 1 | -1): string {
   return steps.map(step => {
+    const facing = step.afterSwap ? (startFacing === 1 ? -1 : 1) : startFacing;
     const groups: string[] = [];
     // Held directions and the button are simultaneous; two taps of one direction are sequential.
     if (step.hold?.length) groups.push(step.hold.map(dir => labels.directions[dir](facing)).join(ADD));

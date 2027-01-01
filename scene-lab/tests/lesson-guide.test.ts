@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { LessonAttempt, prepareLesson, type LessonId } from '../src/fight/lessons.ts';
 import { guidedLessonIds, lessonGuide, lessonGuides } from '../src/fight/lesson-guide.ts';
 import { LessonDemo } from '../src/fight/lesson-demo.ts';
-import { guideEntryByMove, formatRecipe, keyboardLabels } from '../src/fight/move-guide.ts';
+import { DEFAULT_PAD_BUTTONS, guideEntryByMove, formatRecipe, keyboardLabels, padLabels } from '../src/fight/move-guide.ts';
 import { idleInput, stepFight } from '../src/fight/model.ts';
 
 const STEP = 1 / 120;
@@ -30,12 +30,22 @@ test('recipes reuse the real move-guide entries instead of a parallel command li
   assert.deepEqual(lessonGuides.ram.recipe, guideEntryByMove('ram')!.steps);
   assert.deepEqual(lessonGuides.lowHigh.recipe, [{ hold: ['down'], button: 'block' }, { button: 'block' }]);
   assert.deepEqual(lessonGuides.punish.recipe, guideEntryByMove('jab')!.steps);
-  assert.deepEqual(lessonGuides.heelSwap.recipe, [...guideEntryByMove('heelSlide')!.steps, ...guideEntryByMove('ram')!.steps]);
+  const [slide, ram] = lessonGuides.heelSwap.recipe;
+  assert.deepEqual(slide, guideEntryByMove('heelSlide')!.steps[0]);
+  assert.deepEqual(ram, { ...guideEntryByMove('ram')!.steps[0], afterSwap: true });
   // The same formatter and labels the guide uses: keyboard labels print the arena letters.
   assert.equal(formatRecipe(lessonGuides.combo.recipe, keyboardLabels(1), 1), 'J → J → K');
   assert.equal(formatRecipe(lessonGuides.ram.recipe, keyboardLabels(1), 1), '→ ×2 + J');
   assert.equal(formatRecipe(lessonGuides.lowHigh.recipe, keyboardLabels(1), 1), '↓ + L → L');
-  assert.equal(formatRecipe(lessonGuides.heelSwap.recipe, keyboardLabels(1), 1), '← › → + N → → ×2 + J');
+});
+
+test('Slide and Turn mirrors only the follow-up from either side and preserves the device mapping', () => {
+  const { recipe } = lessonGuides.heelSwap;
+  assert.equal(formatRecipe(recipe, keyboardLabels(1), 1), '← › → + N → ← ×2 + J');
+  assert.equal(formatRecipe(recipe, keyboardLabels(-1), -1), '→ › ← + N → → ×2 + J');
+  const pad = padLabels(-1, { ...DEFAULT_PAD_BUTTONS, light: 'RB' });
+  assert.equal(formatRecipe(recipe, pad, -1), '→ › ← + B/○ → → ×2 + RB');
+  assert.equal(formatRecipe(lessonGuides.ram.recipe, keyboardLabels(-1), -1), '← ×2 + J');
 });
 
 test('every lesson example passes the same evaluator the live attempts are judged by', () => {

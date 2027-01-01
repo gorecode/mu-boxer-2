@@ -2735,6 +2735,10 @@ body:has(.game-scene:is([data-load="error"], [data-menu="open"])) { min-width: 0
 .game-fight .touch-controls { container: touch-panel / inline-size; }
 #game-fight .touch-controls .attack-controls, #game-versus .touch-controls .attack-controls {
   display: grid; gap: 4px; grid-template-columns: minmax(44px, 1.1fr) minmax(44px, .9fr) minmax(44px, .9fr) minmax(44px, 1.34fr);
+  &:has(> [data-input="dodge"][hidden]) {
+    grid-template-columns: repeat(2, minmax(44px, 1fr)) minmax(44px, 1.4fr);
+    button { overflow-wrap: anywhere; }
+  }
 }
 #game-fight .touch-controls .attack-controls button, #game-versus .touch-controls .attack-controls button {
   font: italic 900 clamp(12px, 5cqw, 18px)/1.1 'Workshop Display', Arial, sans-serif;

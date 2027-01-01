@@ -508,20 +508,60 @@ test('the ram and the heel-slide swap repeat their real contacts and re-stage th
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
 
   await choose(page, 'heelSwap');
-  await expect(page.locator('#practice-hint')).toContainText('← › → + N');
+  const recipe = '← › → + N → ← ×2 + J';
+  await expect(page.locator('#practice-hint strong')).toHaveText(recipe);
   await slideKeys(page);
   await expect(arena(page)).toHaveAttribute('data-player-facing', '-1');
-  await expect(page.locator('#practice-hint')).toContainText('← ×2 + J');
+  await expect(page.locator('#practice-hint strong')).toHaveText(recipe);
+  await page.locator('#practice-demo-toggle').click();
+  await expect(page.locator('#practice-demo-command')).toHaveText(recipe);
+  await page.locator('#practice-demo-close').click();
   await directions(page, ['a', 'a', 'j']); await page.clock.runFor(700);
   await expect(arena(page)).toHaveAttribute('data-lesson-last', 'success:ok');
-  // A new exchange starts from the staged marks; the mirrored command returns.
   for (let i = 0; i < 300 && (await attr(page, 'lesson-ready') !== 'true' || await attr(page, 'player-facing') !== '1'); i++) await page.clock.runFor(20);
   await expect(arena(page)).toHaveAttribute('data-player-facing', '1');
-  await expect(page.locator('#practice-hint')).toContainText('← › → + N');
+  await expect(page.locator('#practice-hint strong')).toHaveText(recipe);
   await slideKeys(page);
   await directions(page, ['a', 'a', 'j']); await page.clock.runFor(700);
   await expect(page.locator('#practice-tally')).toHaveText('ВЫПОЛНЕНО 2 · ОШИБОК 0');
   expect(errors).toEqual([]);
+});
+
+test('touch Slide and Turn shows the winning directions before the swap and through a retry', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'touch route');
+  await page.setViewportSize({ width: 320, height: 568 });
+  await open(page, 'heelSwap');
+  const recipe = '← › → + ПЕР. НОГА → ← ×2 + УДАР';
+  const tap = async (...keys: string[]) => {
+    for (const key of keys) {
+      const selector = `[data-input="${key}"]`;
+      await expectReachable(page, selector);
+      await page.locator(selector).tap();
+      await page.clock.runFor(45);
+    }
+  };
+  await page.locator('#practice-demo-toggle').tap();
+  const command = page.locator('#practice-demo-command');
+  await expect(command).toHaveText(recipe);
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.locator('#practice-demo-play').tap();
+  await page.clock.runFor(1100);
+  await expect(command).toHaveText(recipe);
+  await expectOnScreen(page, '#practice-demo-command');
+  await page.locator('#practice-demo-close').tap();
+  await page.setViewportSize({ width: 320, height: 568 });
+  for (const direction of ['right', 'left']) {
+    await expect(page.locator('#practice-hint strong')).toHaveText(recipe);
+    await tap('left', 'right', 'leadKick');
+    await page.clock.runFor(1300);
+    await expect(arena(page)).toHaveAttribute('data-player-facing', '-1');
+    await expect(page.locator('#practice-hint strong')).toHaveText(recipe);
+    await tap(direction, direction, 'light');
+    await page.clock.runFor(700);
+    await expect(arena(page)).toHaveAttribute('data-lesson-last', direction === 'left' ? 'success:ok' : 'failure:wrong-command');
+    await page.clock.runFor(900);
+  }
+  await expect(page.locator('#practice-tally')).toHaveText('ВЫПОЛНЕНО 1 · ОШИБОК 1');
 });
 
 test('mixed: four real contacts with both legs score the long series and its damage', async ({ page }, info) => {
@@ -789,6 +829,85 @@ async function openExample(page: Page): Promise<void> {
     await expect(dialog).not.toHaveAttribute('data-demo-state', 'error');
   }).toPass({ timeout: 20_000 });
 }
+
+test('a practice example draws only during playback or an explicit change', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'demo rendering');
+  await open(page, 'punish');
+  const canvas = page.locator('#practice-demo-canvas');
+  const play = page.locator('#practice-demo-play');
+  await page.locator('#practice-demo-toggle').click();
+  await expect(play).toHaveAttribute('aria-pressed', 'false');
+  await expect(canvas).toHaveAttribute('data-step', '0');
+  const probe = await canvas.evaluateHandle(element => {
+    const context = (element as HTMLCanvasElement).getContext('2d')!;
+    const original = context.drawImage;
+    let draws = 0;
+    context.drawImage = new Proxy(original, {
+      apply(target, receiver, args) {
+        draws++;
+        return Reflect.apply(target, receiver, args);
+      },
+    });
+    return () => draws;
+  });
+  const draws = () => probe.evaluate(read => read());
+  const expectStill = async () => {
+    const count = await draws();
+    const step = await canvas.getAttribute('data-step');
+    await page.clock.runFor(2000);
+    expect(await draws()).toBe(count);
+    expect(await canvas.getAttribute('data-step')).toBe(step);
+  };
+  await expectStill();
+  await play.click();
+  await page.clock.runFor(515);
+  expect(await draws()).toBeGreaterThan(1);
+  await play.click();
+  await expect(play).toHaveAttribute('aria-pressed', 'false');
+  const paused = Number(await canvas.getAttribute('data-step'));
+  expect(paused).toBeGreaterThan(0);
+  await expectStill();
+  await play.click();
+  await page.clock.runFor(250);
+  expect(Number(await canvas.getAttribute('data-step'))).toBeGreaterThan(paused);
+  await play.click();
+  await page.locator('#practice-demo-replay').click();
+  await expect(canvas).toHaveAttribute('data-step', '0');
+  await expect(play).toHaveAttribute('aria-pressed', 'true');
+  await page.clock.runFor(150);
+  expect(Number(await canvas.getAttribute('data-step'))).toBeGreaterThan(0);
+  await page.locator('#practice-demo-close').click();
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await expectStill();
+  await probe.dispose();
+});
+
+test('a failed example keeps the command and exit usable and can reopen', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'demo rendering');
+  await open(page, 'heelSwap');
+  const canvas = page.locator('#practice-demo-canvas');
+  await canvas.evaluate(element => {
+    const context = (element as HTMLCanvasElement).getContext('2d')!;
+    const original = context.drawImage;
+    context.drawImage = () => {
+      context.drawImage = original;
+      throw new Error('test frame copy failure');
+    };
+  });
+  const toggle = page.locator('#practice-demo-toggle');
+  await toggle.click();
+  await expect(page.locator('#practice-demo-error')).toBeVisible();
+  await expect(page.locator('#practice-demo-command')).toHaveText('← › → + N → ← ×2 + J');
+  await expect(page.locator('#practice-demo-play')).toBeDisabled();
+  await expect(page.locator('#practice-demo-replay')).toBeDisabled();
+  await page.locator('#practice-demo-close').click();
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await toggle.click();
+  await expect(page.locator('#practice-demo-error')).toBeHidden();
+  await expect(canvas).toBeVisible();
+  await expect(page.locator('#practice-demo-play')).toBeEnabled();
+  await expect(page.locator('#practice-demo-replay')).toBeEnabled();
+});
 
 test('the lesson example pauses the live exchange, plays through the same checker and never credits it', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'desktop example');
