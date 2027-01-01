@@ -254,6 +254,32 @@ async function toResult(page: Page): Promise<void> {
   await expect(page.locator('#versus-result')).toBeVisible();
 }
 
+async function expectFrozenFight(page: Page): Promise<void> {
+  await page.clock.runFor(200);
+  const probe = await page.evaluateHandle(() => {
+    const arena = document.querySelector<HTMLCanvasElement>('#arena')!;
+    const context = arena.getContext('2d')!;
+    const draw = context.drawImage;
+    let draws = 0, writes = 0;
+    context.drawImage = new Proxy(draw, {
+      apply(target, receiver, args) {
+        draws++;
+        return Reflect.apply(target, receiver, args);
+      },
+    });
+    const observer = new MutationObserver(records => { writes += records.length; });
+    observer.observe(arena.closest('.versus-fight')!, { subtree: true, attributes: true, childList: true, characterData: true });
+    return () => {
+      observer.disconnect();
+      context.drawImage = draw;
+      return { draws, writes };
+    };
+  });
+  await page.clock.runFor(1000);
+  expect(await probe.evaluate(read => read())).toEqual({ draws: 0, writes: 0 });
+  await probe.dispose();
+}
+
 test.describe('touch-only versus', () => {
   test.use({ hasTouch: true });
 
@@ -334,6 +360,7 @@ test.describe('touch-only versus', () => {
       await expect(page.locator('#versus-pause-devices span[data-seat="p1"]')).toContainText('Сенсор');
       // The card owns the screen while it is open: the panel stops drawing under it.
       await expect(page.locator('.versus-fight .touch-controls')).toBeHidden();
+      await expectFrozenFight(page);
       await page.locator('#resume').tap();
       await waitFighting(page);
       await expect(page.locator('.versus-fight .touch-controls')).toBeVisible();
@@ -346,6 +373,7 @@ test.describe('touch-only versus', () => {
       await expect(round).toHaveText('Раунд 2');
       await toResult(page);
       await expect(page.locator('#versus-result-score')).toHaveText('0 : 2');
+      await expectFrozenFight(page);
       await expect(round).toHaveText('Раунд 2');
       await page.locator('#versus-rematch').tap();
       await expect(page.locator('#versus-score')).toHaveText('0–0');
@@ -1318,6 +1346,71 @@ test.describe('touch-only versus', () => {
     expect(second, 'the fresh tap queued exactly one move').toBe(false);
   });
 
+  test('Worker on P2 can tap Dash in either direction and reopen the guide after rotation', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'explicit viewport and touch input');
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width: 320, height: 568 });
+    await openLobby(page, 'en');
+    for (const id of ['versus-mode-cpu', 'versus-cpu-seat-toggle', 'versus-seat-p2', 'versus-card-worker',
+      'versus-ready-p2', 'versus-edit-p1', 'versus-card-boxer']) await page.locator('#' + id).tap();
+    await confirmArenaStep(page, { touch: true });
+    await waitFighting(page);
+    const arena = page.locator('#arena');
+    const dash = page.locator(panel('dodge'));
+    await expect(dash).toHaveText('DASH');
+    await expect(dash).toHaveAttribute('aria-disabled', 'true');
+    const finger = touchFinger(page, await page.context().newCDPSession(page));
+    await finger.down(panel('left'));
+    expect(await runUntil(page, 2000, async () => await dash.getAttribute('aria-disabled') === 'false')).toBe(true);
+    await finger.up();
+    await page.clock.runFor(32);
+    for (const facing of [-1, 1]) {
+      await expect(arena).toHaveAttribute('data-worker-facing', String(facing));
+      await expectReachable(page, panel('dodge'));
+      await dash.tap();
+      await page.clock.runFor(48);
+      await expect(arena).toHaveAttribute('data-worker-dash', /startup|travel/);
+      await expect(dash).toHaveAttribute('aria-disabled', 'true');
+      await page.clock.runFor(1100);
+      await expect(arena).toHaveAttribute('data-worker-facing', String(-facing));
+      await expect(dash).toHaveAttribute('aria-disabled', 'false');
+    }
+    await page.locator('#pause').tap();
+    await page.locator('#pause-guide').tap();
+    await page.setViewportSize({ width: 568, height: 320 });
+    await expectFrozenFight(page);
+    expect(await guideCommands(page)).toContain('DASH');
+    await page.locator('#versus-guide-back').tap();
+    await page.locator('#resume').tap();
+    await waitFighting(page);
+    await expectReachable(page, panel('dodge'));
+  });
+
+  test('a mirror keeps room above the fighters through rotation and 200% zoom', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'explicit viewport and touch input');
+    await page.setViewportSize({ width: 320, height: 568 });
+    await openLobby(page);
+    for (const id of ['versus-mode-cpu', 'versus-seat-p1', 'versus-card-worker', 'versus-ready-p1']) {
+      await page.locator('#' + id).tap();
+    }
+    await chooseCpuOpponent(page, 'worker', { touch: true });
+    await confirmArenaStep(page, { touch: true });
+    await waitFighting(page);
+    for (const [width, height] of [[320, 568], [568, 320], [422, 195]] as const) {
+      await page.setViewportSize({ width, height });
+      await page.clock.runFor(64);
+      await expectInsideViewport(page, '#arena');
+      const canvas = (await page.locator('#arena').boundingBox())!;
+      const timer = (await page.locator('#timer').boundingBox())!;
+      expect(Math.abs(canvas.height - canvas.width * 9 / 16)).toBeLessThan(1);
+      expect(timer.y + timer.height).toBeLessThanOrEqual(canvas.y + 1);
+      for (const control of ['#pause', panel('dodge')]) {
+        await expectInsideViewport(page, control);
+        await expectReachable(page, control);
+      }
+    }
+  });
+
   test('the panel and the pause guide follow the fighter the touch seat picked', async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop', 'explicit viewport matrix');
     test.setTimeout(180_000);
@@ -1341,12 +1434,14 @@ test.describe('touch-only versus', () => {
     await expect(page.locator(panel('crouchKick'))).toBeHidden();
     await expect(page.locator(panel('up'))).toBeHidden();
     await expect(page.locator(panel('leadKick'))).toContainText('ПОДСЕЧКА');
+    await expect(page.locator(panel('dodge'))).toHaveText('РЫВОК');
 
     // The pause guide quotes the panel's own button names (#463): the Worker's
     // legs are SWEEP and OVERHEAD, and no Boxer leg name shows up anywhere.
     await page.locator('#pause').tap();
     await page.locator('#pause-guide').tap();
     const commands = await guideCommands(page);
+    expect(commands).toContain('РЫВОК');
     expect(commands, 'the guide prints the panel word for the lead leg').toContain('ПОДСЕЧКА');
     expect(commands, 'the guide prints the panel word for the rear leg').toContain('СВЕРХУ');
     expect(commands.some(command => command.includes('НОГА')), 'the Boxer leg names stay out').toBe(false);

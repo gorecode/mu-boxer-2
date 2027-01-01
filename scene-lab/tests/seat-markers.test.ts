@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { combatData } from '../src/fight/combat-data.ts';
-import { arenaSeatMarkers, seatMarkerCompensation, seatMarkerViewport, SEAT_MARKER, SEAT_MARKER_MIN_TEXT, type SeatMarkerViewport } from '../src/fight/slot-draw.ts';
+import { arenaSeatMarkers, seatMarkerCompensation, seatMarkerView, seatMarkerViewport, SEAT_MARKER, SEAT_MARKER_MIN_TEXT, type SeatMarkerViewport } from '../src/fight/slot-draw.ts';
 import { fighterAnchor } from '../src/fight/sprite.ts';
 import type { FighterView } from '../src/fight/types.ts';
 
@@ -170,6 +170,33 @@ describe('arenaSeatMarkers with the screen compensation', () => {
     assert.ok(boxes.p1.left >= view.left);
     assert.ok(boxes.p2.left + boxes.p2.width <= view.right + 1e-9);
     assert.ok(boxes.p1.top + boxes.p1.height <= view.bottom + 1e-9);
+  });
+});
+
+describe('compact mirror framing', () => {
+  it('reserves one strip below the floor through a jump, crossing and corner squeeze', () => {
+    for (const [width, zoom] of [[304, 1], [334, 1.16], [568, 1.1]] as const) {
+      const view = seatMarkerView({ scale: zoom, x: -40, y: 80 }, width);
+      const window = seatMarkerViewport(view, arena);
+      const scale = seatMarkerCompensation(view.scale, width / arena.width);
+      for (const x of [window.left, window.right]) {
+        for (const direction of [-1, 1]) {
+          const { p1, p2 } = arenaSeatMarkers({ p1: { x, y: 600 }, p2: { x: x + direction, y: arena.ground } }, window, scale);
+          assert.equal(p1.top, p2.top);
+          assert.ok(p1.top > arena.ground);
+          assert.ok((center(p2) - center(p1)) * direction > p1.width);
+          for (const box of [p1, p2]) {
+            assert.ok(box.left >= window.left && box.left + box.width <= window.right);
+            assert.ok(box.top + box.height < window.bottom);
+          }
+        }
+      }
+    }
+  });
+
+  it('leaves a full-size or unlaid-out view unchanged', () => {
+    const view = { scale: 1.1, x: -80, y: -70 };
+    for (const width of [0, 1366]) assert.deepEqual(seatMarkerView(view, width), view);
   });
 });
 

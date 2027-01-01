@@ -7,6 +7,7 @@ import { TAP_SLOP_PX, TechniqueTaps } from '../input/tap-gesture.ts';
 import { deviceKey, keyboardActionOf, keyGroupsOfProfiles, padProfilesOf, type PairDeviceId } from '../input/pair-seats.ts';
 import { padCaptureActive } from '../input/pad-capture.ts';
 import { visibleFocusables } from '../input/pad-nav.ts';
+import { seatMarkerInset, seatMarkerView } from '../fight/slot-draw.ts';
 import { FightCamera, fightCameraFraming, hudCanvasInset } from '../fight/camera.ts';
 import { idleFallbackDrawData, idleFallbackSprite } from '../fight/boxer-animation.ts';
 import { spaceOnControl, typingTarget } from '../fight/device-input.ts';
@@ -24,7 +25,7 @@ import { ART_LOAD_IDLE_MS, AssetLoadError, FightRenderer, loadAssets, logicalAre
 import { umbrellaPropForFighter } from '../fight/umbrella.ts';
 import { umbrellaBoomerangCatchPose } from '../fight/umbrella-boomerang.ts';
 import { trolleyPropForFighter, trolleyWrapCatchPose } from '../fight/trolley.ts';
-import { fightHost, fightShell, applyArenaCanvasName, applyHudFighters, applyTouchFighter, applyTouchKeyHints, fighterTouchInputs } from '../fight/shell.ts';
+import { fightHost, fightShell, applyArenaCanvasName, applyHudFighters, applyTouchFighter, applyTouchKeyHints, fighterTouchInputs, syncTouchDash } from '../fight/shell.ts';
 import { createVersusHint, fighterDisplayName, fighterName } from '../fight/presentation.ts';
 import { FixedStepDriver, frameSeconds } from '../fight/time.ts';
 import type { PadSnapshot } from '../input/gamepad.ts';
@@ -170,10 +171,12 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   let round: PvPRound | undefined;
   let renderer: FightRenderer | undefined;
   let assets: Awaited<ReturnType<typeof loadAssets>> | undefined;
+  const arenaView = () => renderer?.seatMarkers ? seatMarkerView(camera.view(), canvas.clientWidth) : camera.view();
   const syncCameraFraming = (view: FightView): void => {
     if (!assets) { camera.setFraming(undefined); return; }
+    const floor = view.match.p1 === view.match.p2 ? seatMarkerInset(canvas.clientWidth) : 0;
     camera.setFraming(fightCameraFraming(
-      view, assets.manifest, hudCanvasInset(canvas, page.querySelector('.hud')),
+      view, assets.manifest, hudCanvasInset(canvas, page.querySelector('.hud')) + floor,
       reducedMotion, baselineMoves, matchup.fighters,
     ));
   };
@@ -359,6 +362,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
    * and hides every button that fighter does not own. A keyboard or pad seat
    * keeps the panel hidden: the arena stays full-bleed for those.
    */
+  const dashButton = page.querySelector<HTMLElement>('[data-input="dodge"]');
   let touchToken = '';
   function syncTouchPanel(): void {
     const seat = pair.touchSeat();
@@ -373,7 +377,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     if (!touchPanel) return;
     touchPanel.hidden = seat === null;
     if (!character) return;
-    applyTouchFighter(page, character);
+    applyTouchFighter(page, character, matchup.fighters);
     applyTouchKeyHints(page, 'name');
     const needed = new Set(fighterTouchInputs(character, matchup.fighters));
     // The pinned buttons come from the same rows the pause guide prints (#723):
@@ -494,6 +498,8 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     updateInputMode();
     syncTouchPanel();
     const view = round?.state;
+    const touchSeat = pair.touchSeat();
+    if (touchSeat && view) syncTouchDash(dashButton, view, touchSeat);
     const lineup = view?.match ?? { p1: matchup.lineup.p1, p2: matchup.lineup.p2 };
     const paintName = (node: Element | null, seat: Seat, character: CharacterId): void => {
       if (!node) return;
@@ -518,9 +524,9 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
       applyHudFighters(page, lineup.p1, lineup.p2, marks, matchup.fighters);
       // The canvas announces the same lineup through the same repaint (#417).
       applyArenaCanvasName(page, lineup.p1, lineup.p2, marks, matchup.fighters);
+      paintName(page.querySelector('.player-hud strong'), 'p1', lineup.p1);
+      paintName(page.querySelector('.worker-hud strong'), 'p2', lineup.p2);
     }
-    paintName(page.querySelector('.player-hud strong'), 'p1', lineup.p1);
-    paintName(page.querySelector('.worker-hud strong'), 'p2', lineup.p2);
     const scoreText = `${match.score.p1}–${match.score.p2}`;
     if (score.textContent !== scoreText) score.textContent = scoreText;
     const paintPips = (holder: HTMLElement, wins: number): void => {
@@ -642,7 +648,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     canvas.dataset.time = view.time.toFixed(3);
     // The projection the last drawn frame used; tests recompute the plate
     // rects through it (#310), the same observable contract as render-scale.
-    const projection = camera.view();
+    const projection = arenaView();
     canvas.dataset.viewScale = projection.scale.toFixed(3);
     canvas.dataset.viewX = projection.x.toFixed(1);
     canvas.dataset.viewY = projection.y.toFixed(1);
@@ -916,14 +922,16 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     pair.clear();
     pauseTouchGates.clear();
     pauseTaps.retire();
+    const mirror = next.lineup.p1 === next.lineup.p2;
+    page.toggleAttribute('data-mirror', mirror);
+    if (renderer) renderer.seatMarkers = mirror;
+    syncTouchPanel();
     syncCameraFraming(round.state);
     camera.reset(round.state);
     driver.reset();
     paused = false;
     pair.setRebind(false);
     showGuide(false);
-    // Identical mirrored lineups only (#290): the plates answer «which one is mine».
-    if (renderer) renderer.seatMarkers = next.lineup.p1 === next.lineup.p2;
     if (inactive()) hold('focus');
     else {
       audio.setEnabled(soundEnabled);
@@ -933,7 +941,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     paintChrome();
     // A new round starts a new effect world: a spent flash must not bleed across the reset.
     renderer?.clear();
-    renderer?.draw(round.state, options.showHitboxes, camera.view());
+    renderer?.draw(round.state, options.showHitboxes, arenaView());
   }
 
   function apply(event: Parameters<typeof reduceVersusMatch>[1]): void {
@@ -1017,6 +1025,22 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     return !!current && (current.phase === 'fighting' || current.phase === 'countdown' || current.phase === 'ending');
   }
 
+  let frozenFrame = '';
+  let frozenControls = settings().controls;
+  function frozenFrameChanged(): boolean {
+    const device = (seat: Seat): string => {
+      const status = pair.seatStatus(seat);
+      return `${status.device ? deviceKey(status.device) : ''}:${status.lost}`;
+    };
+    const next = [launchId, match.phase, panel, guideSeat, i18n.language, device('p1'), device('p2'),
+      canResume(), canvas.clientWidth, canvas.clientHeight].join('|');
+    const controls = settings().controls;
+    if (frozenFrame === next && frozenControls === controls) return false;
+    frozenFrame = next;
+    frozenControls = controls;
+    return true;
+  }
+
   function frame(now: number): void {
     if (closed) return;
     const dt = frameSeconds(now, lastFrame);
@@ -1042,11 +1066,16 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
       });
       if (round && !paused) { syncCameraFraming(round.state); camera.update(round.state, dt); }
     }
-    if (renderer && round) {
-      renderer.update(dt);
-      renderer.draw(round.state, options.showHitboxes, camera.view());
+    // Keep polling menus and release gates even when the fight has no new frame.
+    const frozen = paused || match.phase === 'result';
+    if (!frozen) frozenFrame = '';
+    if (!frozen || frozenFrameChanged()) {
+      if (renderer && round) {
+        if (!frozen) renderer.update(dt);
+        renderer.draw(round.state, options.showHitboxes, arenaView());
+      }
+      paintChrome();
     }
-    paintChrome();
     raf = requestAnimationFrame(frame);
   }
 

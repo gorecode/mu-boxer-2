@@ -2616,7 +2616,7 @@ body:has(.game-scene:is([data-load="error"], [data-menu="open"])) { min-width: 0
 }
 .game-fight:has(.versus-fight[data-touch-seat]) .arena-shell {
   grid-row: 1;
-  width: min(100%, calc((100dvh - var(--versus-panel) - var(--fullscreen-room, 6px) - 18px - var(--move-rows)) * 16 / 9));
+  width: min(100%, calc((100dvh - var(--versus-panel) - var(--fullscreen-room, 6px) - 18px - var(--move-rows) - var(--mirror-header, 0px)) * 16 / 9));
   height: auto;
   max-height: 100%;
 }
@@ -2701,7 +2701,7 @@ body:has(.game-scene:is([data-load="error"], [data-menu="open"])) { min-width: 0
   .game-fight:has(.versus-fight[data-touch-seat]) .arena-shell {
     grid-column: 1;
     grid-row: 1;
-    width: min(100%, calc((100dvh - 16px - var(--move-rows)) * 16 / 9));
+    width: min(100%, calc((100dvh - 16px - var(--move-rows) - var(--mirror-header, 0px)) * 16 / 9));
   }
   .game-fight:has(.versus-fight[data-touch-seat]) .touch-controls {
     grid-column: 2;
@@ -2744,6 +2744,19 @@ body:has(.game-scene:is([data-load="error"], [data-menu="open"])) { min-width: 0
 .game-fight .touch-controls .attack-controls [data-input="heavy"]:not(.active) { background: #893a2b; color: #fff3da; border-color: #da7652; }
 .game-fight .touch-controls .attack-controls [data-input="block"]:not(.active) { background: #28444f; color: #e7f8ff; border-color: #72a1b3; }
 .game-fight .touch-controls .technique-controls { scroll-padding-top: 50px; }
+
+/* Give the HUD its own headroom above the compact mirror arena. */
+@media (orientation: portrait) and (max-width: 520px) {
+  .versus-fight[data-mirror] { --mirror-header: 40px; }
+}
+@media (orientation: landscape) and (min-height: 261px) and (max-height: 560px) and (max-width: 760px) {
+  .versus-fight[data-mirror][data-touch-seat] { --mirror-header: 40px; }
+}
+.game-fight .versus-fight[data-mirror] .arena-shell {
+  box-sizing: content-box;
+  padding-top: var(--mirror-header, 0px);
+  background: #171416;
+}
 
 /* Both letterboxing and a side panel narrow the arena independently of the viewport. */
 .versus-fight .hud {
@@ -2823,7 +2836,7 @@ body:has(.game-scene:is([data-load="error"], [data-menu="open"])) { min-width: 0
 .versus-fight #player-technique > span:last-child { border-right: 4px solid var(--p2); color: #bcf1ff; }
 .versus-fight:not([data-touch-seat]) #player-technique > span:last-child { margin-left: auto; text-align: right; }
 .versus-fight:not([data-touch-seat]) > #player-technique {
-  position: fixed; inset: calc(50% + 100vw * 9 / 32 + 4px) 3vw auto; flex-direction: column;
+  position: fixed; inset: calc(50% + 100vw * 9 / 32 + var(--mirror-header, 0px) / 2 + 4px) 3vw auto; flex-direction: column;
 }
 .versus-fight #player-technique #fight-hint { background: var(--p1); color: var(--ink); font-size: max(16px, 1em); }
 @container versus-hud (max-width: 500px) {
@@ -2961,9 +2974,10 @@ body:has(.versus-fight) { min-width: 0; }
 }
 @media (orientation: landscape) and (max-height: 260px) {
   /* At 200% zoom the timer and both move names would cover the fighters. */
+  .versus-fight[data-mirror] { --mirror-header: 32px; }
   .game-fight:has(.versus-fight:not([data-touch-seat])) .fight-page { padding-bottom: 42px; }
   .game-fight:has(.versus-fight:not([data-touch-seat])) .arena-shell {
-    width: min(100%, calc((100dvh - 42px) * 16 / 9)); height: auto;
+    width: min(100%, calc((100dvh - 42px - var(--mirror-header, 0px)) * 16 / 9)); height: auto;
   }
   .versus-fight:not([data-touch-seat]) > #player-technique {
     inset: auto 52px 0; height: 42px; justify-content: center;

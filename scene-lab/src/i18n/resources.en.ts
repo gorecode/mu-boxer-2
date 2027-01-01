@@ -661,6 +661,7 @@ export const hud = {
     up: 'Up',
     jump: 'JUMP',
     dodge: 'DODGE',
+    dash: 'DASH',
     block: 'BLOCK',
     light: 'STRIKE',
     heavy: 'HEAVY',

@@ -18,7 +18,7 @@ test('the touch guide quotes the Worker panel names in Russian (#463)', () => {
   assert.equal(touchCommand('worker', 'shove'), 'СИЛЬНЫЙ');
   assert.equal(touchCommand('worker', 'lowHigh'), '↓ + СИЛЬНЫЙ');
   assert.equal(touchCommand('worker', 'block'), 'БЛОК / ↓ + БЛОК');
-  assert.equal(touchCommand('worker', 'dash'), '→ + ОТСКОК');
+  assert.equal(touchCommand('worker', 'dash'), 'РЫВОК');
 });
 
 test('the touch guide quotes the Boxer panel names in Russian (#463)', () => {
@@ -38,7 +38,7 @@ test('the touch guide quotes the panel names in English for both fighters (#463)
     assert.equal(touchCommand('worker', 'shove'), 'HEAVY');
     assert.equal(touchCommand('worker', 'lowHigh'), '↓ + HEAVY');
     assert.equal(touchCommand('worker', 'block'), 'BLOCK / ↓ + BLOCK');
-    assert.equal(touchCommand('worker', 'dash'), '→ + DODGE');
+    assert.equal(touchCommand('worker', 'dash'), 'DASH');
     assert.equal(touchCommand('boxer', 'jab'), 'STRIKE');
     assert.equal(touchCommand('boxer', 'heavy'), 'HEAVY');
     assert.equal(touchCommand('boxer', 'leadKick'), 'FRONT LEG');
@@ -49,7 +49,10 @@ test('the touch guide quotes the panel names in English for both fighters (#463)
 });
 
 test('the touch guide arrows keep following the facing (#463)', () => {
-  assert.equal(touchCommand('worker', 'dash', -1), '← + ОТСКОК');
+  assert.equal(touchCommand('worker', 'dash', -1), 'РЫВОК');
+  assert.equal(touchCommand('boxer', 'dash', -1), '← + ОТСКОК');
+  const dash = versusGuideEntries('worker', FIGHTERS).find(entry => entry.id === 'dash')!;
+  assert.equal(versusCommand(dash, { kind: 'keys', group: 'keys-p1' }, 'p1', 1, 'worker', FIGHTERS), '→ + U');
   assert.equal(touchCommand('boxer', 'heelSlide', -1), '→ › ← + ПЕРЕДНЯЯ НОГА');
 });
 
@@ -156,7 +159,7 @@ test('the chord actions name the touch buttons a command holds together (#726)',
   // The Worker's chords pair the shared buttons with the directions: the leg
   // buttons belong to no chord row, so the panel's own leg pair keeps them.
   const worker = chords('worker');
-  assert.deepEqual([...worker].sort(), ['block', 'dodge', 'down', 'heavy', 'left', 'light', 'right']);
+  assert.deepEqual([...worker].sort(), ['block', 'down', 'heavy', 'left', 'light', 'right']);
   assert.equal(worker.has('leadKick'), false);
   assert.equal(worker.has('rearKick'), false);
   // The Boxer's propped sweep needs the lead leg together with the directions.

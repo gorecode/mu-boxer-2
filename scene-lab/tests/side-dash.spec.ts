@@ -388,3 +388,44 @@ test('a neutral dodge press answers nothing on the Worker seat, even when the di
   await page.keyboard.up('KeyD');
   expect(errors, errors.join('; ')).toEqual([]);
 });
+
+test.describe('direct Worker dash', () => {
+  test.use({ hasTouch: true });
+
+  test('a single touch crosses either way and a refused tap never queues a dash', async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 844, height: 390 });
+    const errors = await openTrainingFight(page, 'worker');
+    const dash = page.locator('[data-input="dodge"]');
+    await expect(dash).toHaveText('РЫВОК');
+    const refusedTap = async () => {
+      await expect(dash).toHaveAttribute('aria-disabled', 'true');
+      const box = await dash.boundingBox();
+      expect(box).not.toBeNull();
+      const { x, y } = touchPoint(box!, 1);
+      await page.touchscreen.tap(x, y);
+      await page.clock.runFor(64);
+      expect(await attr(page, 'player-dash')).toBe('');
+    };
+    await refusedTap();
+    await walkToReach(page);
+    for (const before of [1, -1]) {
+      expect(await order(page)).toBe(before);
+      await expect(dash).toHaveAttribute('aria-disabled', 'false');
+      await dash.tap();
+      await page.clock.runFor(48);
+      expect(await attr(page, 'player-dash')).not.toBe('');
+      expect((await settle(page)).after).toBe(-before);
+      await refusedTap();
+      await page.clock.runFor(1100);
+      expect(await attr(page, 'player-dash')).toBe('');
+      expect(await order(page)).toBe(-before);
+    }
+    await page.keyboard.down('KeyD');
+    await page.clock.runFor(1800);
+    await page.keyboard.up('KeyD');
+    expect(await num(page, 'worker-x')).toBeGreaterThan(1235);
+    await refusedTap();
+    expect(errors).toEqual([]);
+  });
+});

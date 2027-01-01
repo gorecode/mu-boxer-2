@@ -18,7 +18,7 @@ import { LessonDemo } from './lesson-demo.ts';
 import { sessionOf, type Fight, type FightView, type FightSession } from './model.ts';
 import { FightRenderer } from './render.ts';
 import { formatRecipe, guideCopy, guideEntryByMove, type GuideDevice } from './move-guide.ts';
-import { applyHudFighters, applyTouchFighter, fighterTouchInputs } from './shell.ts';
+import { applyHudFighters, applyTouchFighter, fighterTouchInputs, syncTouchDash } from './shell.ts';
 import { settings } from '../game/settings-store.ts';
 import { versusChordActions, versusGuideEntries, versusGuideRow } from '../game/versus-guide.ts';
 import '../guide-rows.css';
@@ -77,6 +77,7 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
   const canvas = host.canvas;
   const pageRoot = canvas.closest('.practice-page');
   const controls = [...document.querySelectorAll<HTMLElement>('[data-input]')];
+  const dashButton = controls.find(button => button.dataset.input === 'dodge') ?? null;
   const controller = new AbortController();
   const signal = controller.signal;
   const arsenal = pageRoot?.querySelector<HTMLElement>('.touch-controls');
@@ -254,7 +255,7 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
     const token = `${choice}|${fighter}`;
     if (marked === token) return;
     marked = token;
-    if (pageRoot) applyTouchFighter(pageRoot, fighter);
+    if (pageRoot) applyTouchFighter(pageRoot, fighter, fighters);
     const needed = new Set(choice === 'free'
       ? fighterTouchInputs(fighter, fighters)
       : lessonControls[choice]);
@@ -794,6 +795,7 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
     if (demoToggle) demoToggle.hidden = free || canvas.dataset.loaded !== 'true' || (demoPanel !== null && !demoPanel.hidden);
     freeActions.hidden = !free;
     markControls(choice);
+    syncTouchDash(dashButton, fight, free && recorder.info.state === 'recording' ? 'p2' : 'p1');
     canvas.dataset.practiceMode = free ? 'free' : 'lesson';
     // The page-level mode flag scopes the free-only layout bounds in CSS.
     if (pageRoot && pageRoot.getAttribute('data-practice-mode') !== (free ? 'free' : 'lesson')) {
