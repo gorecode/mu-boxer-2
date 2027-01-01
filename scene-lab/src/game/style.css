@@ -1903,6 +1903,7 @@ body:has(.game-scene:is([data-load="error"], [data-menu="open"])) { min-width: 0
   grid-template-areas: 'p1 p2';
 }
 .versus-select-portrait {
+  container: versus-portrait / inline-size;
   position: relative; z-index: 1; min-width: 0; min-height: 0; margin: 0;
   display: grid; grid-template-rows: minmax(0, 1fr) auto;
   overflow: hidden;
@@ -2476,8 +2477,10 @@ body:has(.game-scene:is([data-load="error"], [data-menu="open"])) { min-width: 0
   .versus-select[data-mode="two"],
   .versus-select[data-mode="cpu"] {
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.85fr);
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    /* A zoomed landscape must still show the portraits and their controls. */
+    grid-template-rows: auto minmax(112px, 1fr) auto;
     grid-template-areas: 'head head' 'stage stage' 'dock arena';
+    overflow-y: auto;
   }
   .versus-select-stage { padding: 6px 10px; gap: 6px; }
   .versus-select-portrait img { height: 170%; }
@@ -3093,4 +3096,20 @@ body:has(.versus-fight) { min-width: 0; }
   .versus-arena-venue { max-width: 42vw; }
   .versus-arena-actions { gap: 4px; }
   .versus-arena-back, .versus-arena-start { padding: 4px 4px; font-size: 14px; }
+}
+
+/* Give long fighter names the full plate width. The seat and device share the second row. */
+@container versus-portrait (width < 156px) {
+  .versus-select-plate {
+    display: grid; grid-template-columns: auto minmax(0, 1fr);
+    gap: 1px 4px; align-content: center;
+  }
+  .versus-select-seat-copy { display: contents; }
+  .versus-select-seat-name {
+    grid-area: 1 / 1 / 2 / -1; font-size: clamp(9px, 12.5cqi, 16px); white-space: normal;
+  }
+  .versus-select-plate > .versus-select-mark {
+    grid-area: 2 / 1; font-size: min(11px, 10cqi); padding: 0 2px; border-width: 1px;
+  }
+  .versus-select-source { grid-area: 2 / 2; text-transform: none; white-space: normal; overflow-wrap: anywhere; }
 }

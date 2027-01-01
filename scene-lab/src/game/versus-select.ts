@@ -60,6 +60,8 @@ export interface VersusLaunch {
 
 export interface VersusSeat {
   joined: boolean;
+  /** The device was already bound when the selector opened after a match. */
+  restored: boolean;
   token: number | null;
   sourceId: string | null;
   index: number;
@@ -106,7 +108,7 @@ export interface VersusSelectState {
 export type VersusSelectEvent =
   | { type: 'mode'; mode: VersusMode }
   | { type: 'cpu-seat'; seat: Seat }
-  | { type: 'join'; seat: Seat; token: number; sourceId: string }
+  | { type: 'join'; seat: Seat; token: number; sourceId: string; restored?: boolean }
   | { type: 'move'; seat: Seat; token: number; delta: -1 | 1 }
   | { type: 'point'; seat: Seat; token: number; index: number }
   | { type: 'commit'; seat: Seat; token: number; index: number }
@@ -135,7 +137,9 @@ export interface VersusSelectOptions {
   cpuCanFight?: (character: CharacterId, seat: Seat) => boolean;
 }
 
-const emptySeat = (): VersusSeat => ({ joined: false, token: null, sourceId: null, index: 0, ready: false });
+const emptySeat = (index = 0): VersusSeat => ({
+  joined: false, restored: false, token: null, sourceId: null, index, ready: false,
+});
 const noStep = (state: VersusSelectState): VersusSelectStep => ({ state, launched: null });
 
 export function createVersusSelectState(): VersusSelectState {
@@ -405,19 +409,18 @@ export function reduceVersusSelect(
       return noStep(state);
     }
     if (state.mode === event.mode) return noStep(state);
-    // The human seat keeps its presence and cursor when the CPU visit opens on
-    // its P2 default; the CPU seat takes no device and the CPU pick never
-    // outlives the mode switch.
-    const cpuSeat: Seat = 'p2';
+    // An early P2 keypress on the mode screen must still yield to the default CPU.
+    const returningP2 = state.seats.p2.restored && !state.seats.p1.joined;
+    const cpuSeat: Seat = event.mode === 'cpu' && returningP2 ? 'p1' : 'p2';
     let seats: Record<Seat, VersusSeat>;
     if (event.mode === 'cpu') {
       seats = {
-        p1: state.seats.p1,
-        p2: { ...emptySeat(), index: firstAllowedCpuIndex(cpuSeat, roster, options, -1) },
+        ...state.seats,
+        [cpuSeat]: emptySeat(firstAllowedCpuIndex(cpuSeat, roster, options, -1)),
       };
     } else if (state.mode === 'cpu' && state.cpuSeat === 'p1') {
       seats = {
-        p1: { ...state.seats.p1, joined: false, token: null, sourceId: null, index: 0, ready: false },
+        p1: emptySeat(),
         p2: { ...state.seats.p2, ready: false },
       };
     } else {
@@ -451,8 +454,8 @@ export function reduceVersusSelect(
     // release their devices and ready locks so the human joins the new seat.
     const cpuIndex = firstAllowedCpuIndex(nextCpu, roster, options, state.seats[oldCpu].index);
     const seats: Record<Seat, VersusSeat> = {
-      [nextHuman]: { joined: false, token: null, sourceId: null, index: state.seats[oldHuman].index, ready: false },
-      [nextCpu]: { joined: false, token: null, sourceId: null, index: cpuIndex, ready: false },
+      [nextHuman]: emptySeat(state.seats[oldHuman].index),
+      [nextCpu]: emptySeat(cpuIndex),
     } as Record<Seat, VersusSeat>;
     return {
       state: {
@@ -478,6 +481,7 @@ export function reduceVersusSelect(
     if (seat.joined && seat.token === event.token) return noStep(state);
     const next = replaceSeat(state, event.seat, {
       joined: true,
+      restored: event.restored === true,
       token: event.token,
       sourceId,
       index: seat.index,
@@ -503,7 +507,7 @@ export function reduceVersusSelect(
     // fighters confirm again before the arena step returns (#803).
     const humanSeat = versusHumanSeat(state);
     const unwound = state.mode === 'cpu' && event.seat === humanSeat;
-    const left = { ...seat, joined: false, token: null, sourceId: null, ready: false };
+    const left = emptySeat(seat.index);
     const cpuSeat = state.cpuSeat;
     const restoredIndex = unwound && state.cpuRestoreIndex !== null ? state.cpuRestoreIndex : state.seats[cpuSeat].index;
     const seats: Record<Seat, VersusSeat> = { ...state.seats, [event.seat]: left };
@@ -637,7 +641,7 @@ export function reduceVersusSelect(
     }
     return {
       state: {
-        ...replaceSeat(state, event.seat, { ...seat, joined: false, token: null, sourceId: null, ready: false }),
+        ...replaceSeat(state, event.seat, emptySeat(seat.index)),
         phase: 'select',
         lastConfirmed: state.lastConfirmed === event.seat ? null : state.lastConfirmed,
       },

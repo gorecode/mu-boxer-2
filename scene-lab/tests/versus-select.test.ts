@@ -571,6 +571,53 @@ describe('versus mode: two players or CPU', () => {
     assert.equal(played.state.launch, null);
   });
 
+  it('keeps the only returning player on their seat when CPU mode reopens', () => {
+    for (const seat of ['p1', 'p2'] as const) {
+      const cpu = seat === 'p1' ? 'p2' : 'p1';
+      const restored = run([
+        { ...join(seat, 7), sourceId: 'touch', restored: true },
+        { type: 'point', seat, token: 7, index: 5 },
+      ], createVersusSelectState()).state;
+      const visit = run([{ type: 'mode', mode: 'cpu' }], restored, ARENAS).state;
+      assert.equal(visit.cpuSeat, cpu);
+      assert.deepEqual(visit.seats[seat], restored.seats[seat]);
+      assert.equal(visit.seats[cpu].joined, false);
+      assert.equal(versusCharacter(visit, cpu), cpu === 'p1' ? 'officer' : 'worker');
+      assert.equal(run([confirm(seat, 6), join(cpu, 8)], visit).state, visit);
+
+      const match = run([confirm(seat, 7), { type: 'arena-confirm', seat, token: 7 }], visit, ARENAS);
+      assert.equal(match.launched[0]?.lineup[seat], 'grandma');
+      assert.equal(match.launched[0]?.p2Controller, seat === 'p2' ? 'human' : 'ai');
+      const two = run([{ type: 'mode', mode: 'two' }, join(cpu, 8)], visit).state;
+      assert.deepEqual(two.seats[seat], restored.seats[seat]);
+      assert.equal(two.seats[cpu].sourceId, `pad-${cpu}`);
+    }
+  });
+
+  it('distinguishes a returning keyboard from a new P2 keypress on the mode screen', () => {
+    const keyboard = { ...join('p2', 4), sourceId: 'keys-p2' };
+    const mode = { type: 'mode', mode: 'cpu' } as const;
+    const fresh = createVersusSelectState();
+    const early = run([keyboard, mode], fresh).state;
+    assert.equal(early.cpuSeat, 'p2');
+    assert.equal(early.seats.p2.joined, false);
+
+    const returning = run([{ ...keyboard, restored: true }], fresh).state;
+    assert.equal(run([mode], returning).state.cpuSeat, 'p1');
+    const lost = run([{ type: 'disconnect', seat: 'p2', token: 4 }], returning).state;
+    assert.equal(run([mode], lost).state.cpuSeat, 'p2');
+    assert.equal(run([join('p2', 5), mode], lost).state.cpuSeat, 'p2');
+  });
+
+  it('keeps the P2 CPU default when both devices return', () => {
+    const visit = run([
+      { ...join('p2', 4), restored: true }, { ...join('p1', 3), restored: true }, { type: 'mode', mode: 'cpu' },
+    ], createVersusSelectState()).state;
+    assert.equal(visit.cpuSeat, 'p2');
+    assert.equal(visit.seats.p1.sourceId, 'pad-p1');
+    assert.equal(visit.seats.p2.token, null);
+  });
+
   it('keeps CPU on P2 by default and allows the inverse P1 CPU seat with human P2', () => {
     assert.deepEqual(versusCpuSeatRoster('p2'), [...VERSUS_ROSTER]);
     assert.deepEqual(versusCpuSeatRoster('p1'), VERSUS_ROSTER.filter(id => id !== 'worker'));

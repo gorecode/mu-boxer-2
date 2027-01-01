@@ -1532,6 +1532,120 @@ test.describe('touch-only versus', () => {
     expect(commands.some(command => /SWEEP|OVERHEAD/.test(command)), 'the Worker leg names stay out').toBe(false);
   });
 
+  test('the first roster tap joins either human side without confirming, while a swipe only scrolls', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'explicit viewport matrix');
+    await page.setViewportSize({ width: 320, height: 568 });
+    await openLobby(page);
+    await page.locator('#versus-mode-cpu').tap();
+    const strip = page.locator('.versus-select-roster');
+    const finger = touchFinger(page, await page.context().newCDPSession(page));
+    const box = (await page.locator('#versus-card-worker').boundingBox())!;
+    await finger.down('#versus-card-worker');
+    for (const dx of [20, 40, 60, 80]) await finger.moveTo(box.x + box.width / 2 - dx, box.y + box.height / 2);
+    await finger.up();
+    await expect.poll(() => strip.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
+
+    for (const side of ['p1', 'p2']) {
+      if (side === 'p2') await page.locator('#versus-cpu-seat-toggle').tap();
+      const seat = page.locator(`#versus-seat-${side}`);
+      await expect(seat).toHaveAttribute('data-joined', 'false');
+      await page.locator('#versus-card-officer').tap();
+      await expect(seat).toHaveAttribute('data-source', 'touch');
+      await expect(seat).toHaveAttribute('data-character', 'officer');
+      await expect(seat).toHaveAttribute('data-ready', 'false');
+      await expect(page.locator('#arena-start')).toBeDisabled();
+      await page.locator('#versus-card-worker').tap();
+      await expect(seat).toHaveAttribute('data-character', 'worker');
+    }
+  });
+
+  test('P2 keeps the touch controls through results, reselection and a fresh CPU match', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'explicit viewport matrix');
+    test.setTimeout(300_000);
+    await page.setViewportSize({ width: 568, height: 320 });
+    await pinRoundSeed(page);
+    await openLobby(page);
+    await page.locator('#versus-mode-cpu').tap();
+    await page.locator('#versus-cpu-seat-toggle').tap();
+    await page.locator('#versus-seat-p2').tap();
+    await page.locator('#versus-card-grandma').tap();
+    await page.locator('#versus-ready-p2').tap();
+    await confirmArenaStep(page, { touch: true, arena: 'precinct-office' });
+    await waitFighting(page);
+    const fight = page.locator('.versus-fight');
+    await expect(fight).toHaveAttribute('data-p2-device', 'touch');
+    await page.locator(panel('light')).tap();
+    await spendFighting(page);
+    await waitNextLaunch(page, '2');
+    await waitFighting(page);
+    await toResult(page);
+    await page.locator('#versus-reselect').tap();
+    const p2 = page.locator('#versus-seat-p2');
+    await expect(p2).toHaveAttribute('data-source', 'touch');
+    await page.locator('#versus-mode-cpu').tap();
+    await expect(page.locator('#versus-select')).toHaveAttribute('data-human-seat', 'p2');
+    await expect(p2).toHaveAttribute('data-source', 'touch');
+    await expect(p2).toHaveAttribute('data-ready', 'false');
+    await expect(page.locator('#versus-card-boxer')).toBeInViewport({ ratio: 1 });
+    await page.locator('#versus-card-worker').tap();
+    await page.locator('#versus-ready-p2').tap();
+    await confirmArenaStep(page, { touch: true });
+    await waitFighting(page);
+    await expect(fight).toHaveAttribute('data-p2-device', 'touch');
+    await expect(page.locator('#versus-score')).toHaveText('0–0');
+    await expect(page.locator(panel('light'))).toBeVisible();
+  });
+
+  for (const locale of ['ru', 'en'] as const) {
+    test(`portrait plates fit every fighter through rotation and confirmation in ${locale}`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'desktop', 'explicit viewport matrix');
+      const portrait = { width: 320, height: 568 };
+      const landscape = { width: 568, height: 320 };
+      await page.setViewportSize(portrait);
+      await openLobby(page, locale);
+      await page.locator('#versus-mode-cpu').tap();
+      await page.locator('#versus-cpu-seat-toggle').tap();
+      await page.locator('#versus-seat-p2').tap();
+      await page.evaluate(() => document.fonts.ready);
+      const plates = page.locator('.versus-select-plate');
+      await expect(plates).toHaveCount(2);
+      const checkNames = async () => {
+        await page.clock.runFor(64);
+        const clipped = await plates.evaluateAll(plates => plates.flatMap(plate => {
+          const label = plate.querySelector('.versus-select-seat-name')!;
+          const range = document.createRange();
+          range.selectNodeContents(label);
+          const text = range.getBoundingClientRect();
+          const bounds = plate.getBoundingClientRect();
+          const portrait = plate.closest('figure')!.getBoundingClientRect();
+          const mark = plate.querySelector('.versus-select-mark')!.getBoundingClientRect();
+          const overlaps = text.bottom > mark.top && text.top < mark.bottom && text.left < mark.right;
+          return text.width > 0 && text.left >= bounds.left + 2 && text.right <= bounds.right - 2
+            && text.top >= bounds.top && text.bottom <= bounds.bottom && !overlaps
+            && bounds.top >= portrait.top && bounds.bottom <= portrait.bottom ? [] : [label.textContent];
+        }));
+        expect(clipped).toEqual([]);
+      };
+      for (const size of [portrait, landscape]) {
+        await page.setViewportSize(size);
+        for (const card of await page.locator('.versus-select-card').all()) {
+          await card.tap();
+          await expect(card).toHaveAttribute('data-p2', 'cursor');
+          await checkNames();
+        }
+      }
+      await page.locator('#versus-card-officer').tap();
+      await page.setViewportSize({ width: 422, height: 195 });
+      await checkNames();
+      await expect(plates.last()).toBeInViewport({ ratio: 1 });
+      await page.locator('#versus-ready-p2').tap();
+      await page.setViewportSize(landscape);
+      await checkNames();
+      await page.setViewportSize(portrait);
+      await checkNames();
+    });
+  }
+
   test('keyboard and two-human joins keep their devices under touch taps', async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop', 'explicit viewport matrix');
     test.setTimeout(180_000);
@@ -1543,6 +1657,7 @@ test.describe('touch-only versus', () => {
     await page.keyboard.press('KeyJ');
     // The paused fake clock needs a tick for the select loop to see the join.
     await page.clock.runFor(100);
+    await page.locator('#versus-card-officer').tap();
     await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-source', 'keys-p1');
     await page.locator('#versus-ready-p1').tap();
     await confirmArenaStep(page, { touch: true });
@@ -1557,6 +1672,8 @@ test.describe('touch-only versus', () => {
     // Two humans keep the two keyboard groups, whatever the taps that answer them.
     await openLobby(page);
     await page.locator('#versus-mode-two').tap();
+    await page.locator('#versus-card-officer').tap();
+    await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'false');
     await page.locator('#versus-seat-p1').tap();
     await page.locator('#versus-seat-p2').tap();
     await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-source', 'keys-p1');
