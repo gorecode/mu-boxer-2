@@ -396,7 +396,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
       const sourceId = deviceKey(status.device);
       const token = (tokens.current[status.seat] ?? 0) + 1;
       tokens.current[status.seat] = token;
-      send({ type: 'join', seat: status.seat, token, sourceId });
+      send({ type: 'join', seat: status.seat, token, sourceId, restored: true });
     }
     let frame = 0;
     const loop = (): void => {
@@ -492,8 +492,8 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
 
   const chooseMode = (mode: VersusMode): void => {
     if (stateRef.current.mode === mode) return;
-    if (mode === 'cpu') setPointerSeat('p1');
     send({ type: 'mode', mode });
+    if (mode === 'cpu') setPointerSeat(versusHumanSeat(stateRef.current));
   };
 
   // A fresh mode hands the keyboard to the seat the human answers.
@@ -631,8 +631,11 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
       else if (cardRect.right > stripRect.right - pad) next = strip.scrollLeft + cardRect.right - stripRect.right + pad;
       strip.scrollLeft = Math.max(0, Math.min(next, strip.scrollWidth - strip.clientWidth));
     };
-    for (const seat of answered) reveal(indexes[seat]);
-  }, [state.seats.p1.index, state.seats.p2.index]);
+    // On reselect the default opponent can move while the human cursor stays put.
+    // Keep the player's card in view until they confirm it.
+    const picking = state.mode === 'cpu' && humanJoinedNow && !humanReadyNow;
+    for (const seat of answered) reveal(indexes[picking ? humanSeatNow : seat]);
+  }, [state.seats.p1.index, state.seats.p2.index, state.mode, humanJoinedNow, humanReadyNow, humanSeatNow]);
 
   const exit = useCallback((): void => {
     send({ type: 'exit' });
@@ -765,13 +768,17 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
     }
   };
 
-  const pointAt = (index: number): void => {
+  const pointAt = (index: number, kind: string): void => {
     // The CPU pick's pointer answers the device-free seat through the human's
     // token; with the edit closed the visit's human seat is the only target.
     const current = stateRef.current;
     const humanSeat = versusHumanSeat(current);
     const pick = current.mode === 'cpu' && current.cpuPick && current.seats[humanSeat].ready;
     const seat: Seat = pick ? current.cpuSeat : current.mode === 'cpu' ? humanSeat : pointerSeat;
+    // Join on a completed tap so swiping the roster never claims a seat.
+    if (current.mode === 'cpu' && !pick && touchPointer(kind) && !current.seats[seat].joined) {
+      if (!joinSeat(seat, kind)) return;
+    }
     const token = pick ? tokens.current[humanSeat] : tokens.current[seat];
     if (token === null) return;
     send({ type: 'point', seat, token, index });
@@ -1146,11 +1153,12 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
                     ? t('game:versus.cpuPassive') : undefined}
                   disabled={modeOpen || cpuExcluded}
                   onPointerDown={event => { cardPointerKind.current = event.pointerType; }}
+                  onPointerCancel={() => { cardPointerKind.current = ''; }}
                   onClick={() => {
                     const kind = cardPointerKind.current;
                     cardPointerKind.current = '';
                     if (kind === 'mouse' || (cpuPickOpen && touchPointer(kind))) commitMousePick(index);
-                    else pointAt(index);
+                    else pointAt(index, kind);
                   }}
                 >
                   <span className="versus-select-art versus-select-card-art" data-art={cardBroken ? 'missing' : 'ready'}>
