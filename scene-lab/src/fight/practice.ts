@@ -102,6 +102,7 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
   let bindings = settings().controls;
   let marked: string | undefined;
   let guidanceToken = '';
+  let guidanceFacing: 1 | -1 = 1;
   let hintMessage: Hint | undefined;
   /** Free-practice setup (#285): the acting roster decides both places. */
   let freePlayer: CharacterId = 'boxer';
@@ -126,8 +127,6 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
   let demo: LessonDemo | undefined;
   let demoRenderer: FightRenderer | undefined;
   let demoOff: HTMLCanvasElement | undefined;
-  let demoPlaying = false;
-  let demoBroken = false;
   let demoPausedFight = false;
   let demoAcc = 0;
 
@@ -680,9 +679,11 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
     }
   }
   /** Rebuilds the lesson's textual guidance when the lesson, locale, device or side changed. */
-  function renderGuidance(fight: FightView): void {
+  function renderGuidance(fight: FightView, step = 0): void {
     const id = selected();
-    const facing = fight.player.facing;
+    // The full sequence starts on the slide's original side.
+    if (id !== 'heelSwap' || step === 0) guidanceFacing = fight.player.facing;
+    const facing = guidanceFacing;
     const token = `${id}|${i18n.language}|${device}|${facing}`;
     if (token === guidanceToken) return;
     guidanceToken = token;
@@ -694,7 +695,7 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
       reminder.textContent = i18n.t(`practice:hints.${id}`);
       hint.replaceChildren(command, ' ', reminder);
     }
-    if (demoPanel && !demoPanel.hidden) renderDemoHeader(device, facing);
+    if (demoPanel && !demoPanel.hidden) renderDemoHeader(device);
   }
   /** Short, non-blocking report of one judged exchange; it clears itself. */
   function hintText(result: LessonResult): string {
@@ -754,7 +755,7 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
     } else {
       if (stepsList) stepsList.hidden = false;
       if (recIndicator) recIndicator.hidden = true;
-      renderGuidance(fight);
+      renderGuidance(fight, progress?.step);
       markSteps(progress);
     }
     if (free) {
@@ -880,15 +881,18 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
     show(fight);
   };
   options();
-  function renderDemoHeader(device: GuideDevice, facing: 1 | -1): void {
-    text(demoCommand, lessonCommand(selected(), device, facing));
+  function renderDemoHeader(device: GuideDevice): void {
+    if (!demo) return;
+    text(demoCommand, lessonCommand(demo.id, device, demo.startFacing));
     text(demoDevice, i18n.t(`hud:guide.device.${device}`));
+    syncDemoControls();
   }
   function drawDemo(): void {
     if (!demo || !demoRenderer || !demoOff || !demoCanvas || !demoPanel) return;
     try {
       const assets = host.assets();
       if (!assets) throw new Error('arena assets are not loaded yet');
+      demoAcc = 0;
       demoRenderer.clear();
       demoRenderer.draw(demo.state, false);
       const context = demoCanvas.getContext('2d');
@@ -906,21 +910,20 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
   function renderDemoVerdict(): void {
     if (!demo) return;
     const { state, step, total } = demo.verdict;
-    const label = state === 'running' && !demoPlaying ? 'paused' : state;
+    const label = state === 'running' && !demo.playing ? 'paused' : state;
     text(demoVerdict, i18n.t(`practice:demo.verdict.${label}`, { step, total }));
   }
   function syncDemoControls(): void {
     renderDemoVerdict();
     if (demoPlay) {
-      demoPlay.textContent = demoPlaying ? i18n.t('practice:demo.pause') : i18n.t('practice:demo.play');
-      demoPlay.setAttribute('aria-pressed', String(demoPlaying));
+      const playing = demo?.playing ?? false;
+      demoPlay.textContent = playing ? i18n.t('practice:demo.pause') : i18n.t('practice:demo.play');
+      demoPlay.setAttribute('aria-pressed', String(playing));
     }
   }
   /** A failed example keeps the texts and the exit reachable. */
   function breakDemo(error: unknown): void {
     console.error('lesson example failed', error);
-    demoBroken = true;
-    demoPlaying = false;
     demo = undefined;
     demoRenderer = undefined;
     demoOff = undefined;
@@ -946,9 +949,7 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
     }
     // Watching the example is not play: the live exchange pauses and resumes after close.
     if (host.fight().phase === 'fighting') { demoPausedFight = true; host.pause(); }
-    demoBroken = false;
-    demoPlaying = !reducedMotion;
-    if (!demoPlaying) demo.pause();
+    if (reducedMotion) demo.pause();
     demoCanvas.hidden = false;
     demoError?.setAttribute('hidden', '');
     if (demoReplay) demoReplay.disabled = false;
@@ -956,8 +957,7 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
     demoPanel.hidden = false;
     demoPanel.scrollTop = 0;
     demoToggle?.setAttribute('aria-expanded', 'true');
-    renderDemoHeader(activeGuideDevice(), host.fight().player.facing);
-    syncDemoControls();
+    renderDemoHeader(activeGuideDevice());
     drawDemo();
     demoClose?.focus({ preventScroll: true });
     show(host.fight());
@@ -967,8 +967,6 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
     demo = undefined;
     demoRenderer = undefined;
     demoOff = undefined;
-    demoPlaying = false;
-    demoBroken = false;
     demoPanel.hidden = true;
     demoToggle?.setAttribute('aria-expanded', 'false');
     const resume = demoPausedFight && host.fight().phase === 'paused';
@@ -979,10 +977,10 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
   }
   /** Example plays on the host frame clock; a throttled redraw keeps the scene readable. */
   function tickDemo(dt: number): void {
-    if (!demoPanel || demoPanel.hidden || demoBroken) return;
-    if (demo && demoPlaying) demo.advance(dt);
+    if (!demo?.playing || !demoPanel || demoPanel.hidden) return;
+    demo.advance(dt);
     demoAcc += dt;
-    if (demoAcc >= .066) { demoAcc = 0; drawDemo(); }
+    if (demoAcc >= .066) drawDemo();
   }
   function trapDemoFocus(event: KeyboardEvent): void {
     if (!demoPanel) return;
@@ -1038,11 +1036,18 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
   }, { capture: true, signal });
   demoToggle?.addEventListener('click', () => { if (demoPanel?.hidden) openDemo(); else closeDemo(); }, { signal });
   demoClose?.addEventListener('click', closeDemo, { signal });
-  demoReplay?.addEventListener('click', () => { if (demo) { demo.replay(); demoPlaying = true; syncDemoControls(); drawDemo(); } }, { signal });
+  demoReplay?.addEventListener('click', () => {
+    if (!demo) return;
+    demo.replay();
+    syncDemoControls();
+    drawDemo();
+  }, { signal });
   demoPlay?.addEventListener('click', () => {
-    if (!demo || demoBroken) return;
-    if (demoPlaying) { demo.pause(); demoPlaying = false; }
-    else { demo.play(); demoPlaying = demo.playing; }
+    if (!demo) return;
+    if (demo.playing) {
+      demo.pause();
+      drawDemo();
+    } else demo.play();
     syncDemoControls();
   }, { signal });
   select?.addEventListener('change', () => {

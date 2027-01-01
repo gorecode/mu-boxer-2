@@ -106,7 +106,7 @@ export const lessonGuides: Record<LessonId, LessonGuide> = {
   },
   heelSwap: {
     id: 'heelSwap',
-    recipe: [...moveSteps('heelSlide'), ...moveSteps('ram')],
+    recipe: [...moveSteps('heelSlide'), ...moveSteps('ram').map(step => ({ ...step, afterSwap: true }))],
     steps: [
       {
         label: { ru: 'Подкат с переносом', en: 'Sliding throw' },
