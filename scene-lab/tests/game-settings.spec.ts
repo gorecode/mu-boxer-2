@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { scenes } from '../src/scenes.ts';
 import { harness } from '../browser-harness.ts';
 import { installPad, press } from './gamepad-helpers.ts';
@@ -31,6 +31,324 @@ async function setTab(page: Page, tab: 'game' | 'controls' | 'dev'): Promise<voi
   for (const other of ['game', 'controls', 'dev'].filter(name => name !== tab)) {
     await expect(page.locator(`#settings-panel-${other}`)).toHaveCount(0);
   }
+}
+
+interface Box { left: number; top: number; right: number; bottom: number }
+interface SettingsTarget extends Box {
+  id: string;
+  width: number;
+  height: number;
+  missed: string[];
+  clipped: string[];
+  cutSideways: boolean;
+  visible: Box;
+}
+interface SettingsMeasurement {
+  targets: SettingsTarget[];
+  boxes: Record<string, Box>;
+  scrollTop: { screen: number; panel: number; body: number };
+  viewport: { width: number; height: number };
+  overflow: string[];
+  collisions: string[];
+  tabs: { id: string; labelFits: boolean; fontSize: number }[];
+}
+
+// For positioned overlays, skip scroll containers below the containing block.
+async function measureSettings(page: Page, ids: string[]): Promise<SettingsMeasurement> {
+  return page.evaluate((wanted) => {
+    const describe = (node: Element): string => node.id ? `#${node.id}`
+      : node.className ? `.${String(node.className).trim().split(/\s+/).join('.')}` : node.tagName.toLowerCase();
+    const fixedContainingBlock = (el: HTMLElement): boolean => {
+      const style = getComputedStyle(el);
+      return style.transform !== 'none' || style.filter !== 'none' || style.backdropFilter !== 'none'
+        || style.perspective !== 'none' || /transform|filter|perspective/.test(style.willChange)
+        || /paint|layout|strict|content/.test(style.contain);
+    };
+    const cuts = (el: HTMLElement): { names: string[]; sideways: boolean; visible: Box } => {
+      const rect = el.getBoundingClientRect();
+      const names: string[] = [];
+      let sideways = false;
+      const visible: Box = {
+        left: Math.max(0, rect.left), top: Math.max(0, rect.top),
+        right: Math.min(innerWidth, rect.right), bottom: Math.min(innerHeight, rect.bottom),
+      };
+      let node: HTMLElement | null = el.parentElement;
+      while (node) {
+        const style = getComputedStyle(node);
+        const clipsX = style.overflowX !== 'visible', clipsY = style.overflowY !== 'visible';
+        if (clipsX || clipsY) {
+          const outer = node.getBoundingClientRect();
+          const left = outer.left + node.clientLeft, top = outer.top + node.clientTop;
+          const right = left + node.clientWidth, bottom = top + node.clientHeight;
+          const cutX = clipsX && (rect.left < left - .5 || rect.right > right + .5);
+          const cutY = clipsY && (rect.top < top - .5 || rect.bottom > bottom + .5);
+          if (cutX || cutY) names.push(describe(node));
+          if (cutX) sideways = true;
+          if (clipsX) { visible.left = Math.max(visible.left, left); visible.right = Math.min(visible.right, right); }
+          if (clipsY) { visible.top = Math.max(visible.top, top); visible.bottom = Math.min(visible.bottom, bottom); }
+        }
+        if (style.position === 'absolute') {
+          let block: HTMLElement | null = node.parentElement;
+          while (block && getComputedStyle(block).position === 'static') block = block.parentElement;
+          node = block;
+          continue;
+        }
+        if (style.position === 'fixed') {
+          let block: HTMLElement | null = node.parentElement;
+          while (block && !fixedContainingBlock(block)) block = block.parentElement;
+          node = block;
+          continue;
+        }
+        node = node.parentElement;
+      }
+      return { names, sideways, visible };
+    };
+    const hitPoints = (el: HTMLElement): Record<string, [number, number]> => {
+      const r = el.getBoundingClientRect();
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      // Inset side probes past the slanted corners of clipped buttons.
+      const side = getComputedStyle(el).clipPath === 'none' ? 3 : 12;
+      return { centre: [cx, cy], top: [cx, r.top + 3], bottom: [cx, r.bottom - 3], left: [r.left + side, cy], right: [r.right - side, cy] };
+    };
+    const box = (el: Element): Box => {
+      const r = el.getBoundingClientRect();
+      return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+    };
+    const cross = (a: Box, b: Box): boolean =>
+      Math.min(a.right, b.right) - Math.max(a.left, b.left) > .5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > .5;
+    const panel = document.querySelector<HTMLElement>('.game-settings-panel');
+    const list = panel?.querySelector<HTMLElement>('.game-settings-body') ?? null;
+    const targets = [...document.querySelectorAll<HTMLElement>('#settings-screen button')]
+      .filter(button => button.getClientRects().length)
+      .map((button) => {
+        const missed: string[] = [];
+        for (const [name, [x, y]] of Object.entries(hitPoints(button))) {
+          const at = document.elementFromPoint(x, y);
+          if (!at || !(at === button || button.contains(at))) missed.push(`${name}→${at ? describe(at) : 'off-screen'}`);
+        }
+        const rect = button.getBoundingClientRect();
+        const cut = cuts(button);
+        return {
+          id: button.id, ...box(button), width: rect.width, height: rect.height, missed,
+          clipped: cut.names, cutSideways: cut.sideways, visible: cut.visible,
+        };
+      });
+    const collisions: string[] = [];
+    for (let i = 0; i < targets.length; i++) {
+      for (let j = i + 1; j < targets.length; j++) {
+        const [a, b] = [targets[i], targets[j]];
+        const group = document.getElementById(a.id)?.parentElement;
+        // Choices of one group share a border.
+        if (group && group === document.getElementById(b.id)?.parentElement && group.classList.contains('game-settings-langs')) continue;
+        if (cross(a.visible, b.visible)) collisions.push(`${a.id}×${b.id}`);
+      }
+    }
+    for (const row of document.querySelectorAll('.game-settings-row')) {
+      const label = row.querySelector<HTMLElement>('.game-settings-label, .game-settings-copy');
+      if (!label) continue;
+      for (const button of row.querySelectorAll<HTMLElement>('button')) {
+        if (cross(cuts(label).visible, cuts(button).visible)) collisions.push(`${describe(label)}×${button.id}`);
+      }
+    }
+    const wider = (node: Element | null): boolean => !!node && node.scrollWidth > node.clientWidth + 1;
+    const boxes: Record<string, Box> = {};
+    for (const id of wanted) {
+      const el = document.getElementById(id);
+      if (el) boxes[id] = box(el);
+    }
+    const tail = panel?.querySelector<HTMLElement>('.game-settings-tail') ?? null;
+    if (tail) boxes.tail = box(tail);
+    if (list) boxes.body = box(list);
+    return {
+      targets, boxes, collisions,
+      scrollTop: {
+        screen: document.querySelector<HTMLElement>('.game-settings-scroll')?.scrollTop ?? -1,
+        panel: panel?.scrollTop ?? -1,
+        body: list?.scrollTop ?? -1,
+      },
+      viewport: { width: innerWidth, height: innerHeight },
+      overflow: [
+        document.documentElement.scrollWidth > innerWidth ? 'document' : '',
+        wider(document.querySelector('.game-settings-scroll')) ? 'screen' : '',
+        wider(panel) ? 'panel' : '',
+        wider(list) ? 'body' : '',
+      ].filter(Boolean),
+      tabs: [...document.querySelectorAll<HTMLElement>('.game-settings-tab')].map(tab => ({
+        id: tab.id, labelFits: tab.scrollWidth <= tab.clientWidth + 1, fontSize: parseFloat(getComputedStyle(tab).fontSize),
+      })),
+    };
+  }, ids);
+}
+
+const visibleSettingsControls = (page: Page): Promise<string[]> =>
+  page.locator('#settings-screen button').evaluateAll(buttons =>
+    buttons.filter(button => button.getClientRects().length).map(button => button.id));
+
+const overlaps = (a: Box, b: Box): boolean =>
+  Math.min(a.right, b.right) - Math.max(a.left, b.left) > .5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > .5;
+
+function expectRealTarget(target: SettingsTarget | undefined, label: string, viewport: { width: number; height: number }): void {
+  expect(target, `${label} is laid out`).toBeDefined();
+  const shown = `${label} at ${JSON.stringify(target)}`;
+  expect(target!.width, `${shown} width`).toBeGreaterThanOrEqual(44);
+  expect(target!.height, `${shown} height`).toBeGreaterThanOrEqual(44);
+  expect(target!.left, `${shown} on screen`).toBeGreaterThanOrEqual(0);
+  expect(target!.top, `${shown} on screen`).toBeGreaterThanOrEqual(0);
+  expect(target!.right, `${shown} on screen`).toBeLessThanOrEqual(viewport.width);
+  expect(target!.bottom, `${shown} on screen`).toBeLessThanOrEqual(viewport.height);
+  expect(target!.missed, `${shown} hit points`).toEqual([]);
+  expect(target!.clipped, `${shown} clipped by an ancestor`).toEqual([]);
+}
+
+async function expectSettingsTargets(
+  page: Page, label: string, ids: string[], apart: string[] = [], allowed: Array<[string, string]> = [],
+): Promise<SettingsMeasurement> {
+  const measured = await measureSettings(page, [...ids, ...apart]);
+  for (const id of ids) expectRealTarget(measured.targets.find(candidate => candidate.id === id), `${label}: ${id}`, measured.viewport);
+  for (let i = 0; i < apart.length; i++) {
+    for (let j = i + 1; j < apart.length; j++) {
+      const [a, b] = [apart[i], apart[j]];
+      if (allowed.some(([x, y]) => (x === a && y === b) || (x === b && y === a))) continue;
+      expect(measured.boxes[a], `${label}: ${a} is laid out`).toBeDefined();
+      expect(measured.boxes[b], `${label}: ${b} is laid out`).toBeDefined();
+      expect(overlaps(measured.boxes[a], measured.boxes[b]), `${label}: ${a} overlaps ${b}`).toBe(false);
+    }
+  }
+  return measured;
+}
+
+async function expectCompactRowsSound(page: Page, label: string): Promise<void> {
+  const measured = await measureSettings(page, []);
+  expect(measured.overflow, `${label}: sideways overflow`).toEqual([]);
+  expect(measured.collisions, `${label}: collisions`).toEqual([]);
+  expect(measured.targets.filter(target => target.cutSideways).map(target => target.id), `${label}: cut sideways`).toEqual([]);
+  for (const tab of measured.tabs) {
+    expect(tab.labelFits, `${label}: ${tab.id} label fits`).toBe(true);
+    expect(tab.fontSize, `${label}: ${tab.id} font size`).toBeGreaterThanOrEqual(16);
+  }
+  const whole = measured.targets.filter(target => target.clipped.length === 0);
+  expect(whole.length, `${label}: whole controls are visible`).toBeGreaterThan(0);
+  for (const target of whole) expectRealTarget(target, `${label}: ${target.id}`, measured.viewport);
+}
+
+async function swipeSettingsList(page: Page): Promise<void> {
+  const box = (await page.locator('.game-settings-panel .game-settings-body').boundingBox())!;
+  const cdp = await page.context().newCDPSession(page);
+  const x = box.x + 20, from = box.y + box.height - 20;
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', y: number) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+  await touch('touchStart', from);
+  for (let step = 1; step <= 9; step++) {
+    await page.waitForTimeout(20);
+    await touch('touchMove', from + (12 - from) * step / 9);
+  }
+  await page.waitForTimeout(20);
+  await touch('touchEnd', from);
+}
+
+const revealed = (control: Locator): Promise<boolean> => control.evaluate((el) => {
+  const list = el.closest('.game-settings-body')?.getBoundingClientRect();
+  if (!list) return false;
+  const rect = el.getBoundingClientRect();
+  const hit = (y: number) => el.contains(document.elementFromPoint(rect.x + rect.width / 2, y));
+  return rect.top >= list.top && rect.bottom <= list.bottom && hit(rect.top + rect.height / 2) && hit(rect.bottom - 3);
+});
+
+async function swipeUntilRevealed(page: Page, control: Locator): Promise<void> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (await revealed(control)) return;
+    await swipeSettingsList(page);
+    for (let check = 0; check < 20 && !(await revealed(control)); check++) await page.waitForTimeout(50);
+  }
+  expect(await revealed(control), 'real swipes reveal the control').toBe(true);
+}
+
+const GAME_APART = ['settings-difficulty-street', 'settings-difficulty-warmup', 'settings-reset', 'tail', 'settings-back'];
+const GAME_ALLOWED: Array<[string, string]> = [
+  ['settings-difficulty-street', 'settings-difficulty-warmup'], // one shared border
+  ['settings-reset', 'tail'], // the reset travels inside its wrapper
+];
+
+async function expectGameTabReachable(page: Page, label: string): Promise<void> {
+  await expect(page.locator('#settings-panel-game')).toBeVisible();
+  const measured = await expectSettingsTargets(page, label, await visibleSettingsControls(page), GAME_APART, GAME_ALLOWED);
+  expect(measured.scrollTop, `${label}: nothing was scrolled`).toEqual({ screen: 0, panel: 0, body: 0 });
+  await expect(page.locator('#settings-reset'), label).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('#settings-panel-game #settings-back')).toHaveCount(0);
+  await expect(page.locator('.game-settings-tail #settings-back')).toHaveCount(0);
+}
+
+async function expectResetOutsideList(page: Page, resetId: string): Promise<void> {
+  await expect(page.locator(`.game-settings-body #${resetId}`)).toHaveCount(0);
+  const { boxes } = await measureSettings(page, [resetId, 'settings-back']);
+  for (const id of ['tail', resetId, 'settings-back']) {
+    expect(overlaps(boxes[id], boxes.body), `${id} stays outside the scrolling list`).toBe(false);
+  }
+}
+
+async function expectControlsReachable(page: Page, label: string): Promise<void> {
+  const panel = page.locator('#settings-panel-controls');
+  await expect(panel).toBeVisible();
+  await expect(panel).toHaveAttribute('data-device', 'keyboard');
+  const reset = page.locator('#settings-controls-reset');
+  const apart = ['settings-controls-reset', 'tail', 'settings-back'];
+  const allowed: Array<[string, string]> = [['settings-controls-reset', 'tail']];
+  const before = await expectSettingsTargets(page, `${label} before scrolling`, [
+    'settings-tab-game', 'settings-tab-controls', 'settings-tab-dev',
+    'settings-controls-seat-p1', 'settings-controls-seat-p2',
+    'settings-controls-device-keyboard', 'settings-controls-device-gamepad',
+    'settings-controls-reset', 'settings-back',
+  ], apart, allowed);
+  expect(before.scrollTop, 'nothing was scrolled').toEqual({ screen: 0, panel: 0, body: 0 });
+  await expect(reset).toBeInViewport({ ratio: 1 });
+  await expectResetOutsideList(page, 'settings-controls-reset');
+
+  const list = page.locator('#settings-panel-controls .game-settings-body');
+  const scroll = await list.evaluate(node => ({ scrollHeight: node.scrollHeight, clientHeight: node.clientHeight }));
+  expect(scroll.scrollHeight, 'the key list scrolls').toBeGreaterThan(scroll.clientHeight + 1);
+
+  const lastKey = page.locator('#settings-key-p1-dodge');
+  await swipeUntilRevealed(page, lastKey);
+  const lastRow = ['settings-key-p1-rearKick', 'settings-key-p1-jump', 'settings-key-p1-dodge'];
+  const after = await expectSettingsTargets(page, `${label} scrolled to the end`,
+    [...lastRow, 'settings-controls-reset', 'settings-back'], [...lastRow, ...apart], allowed);
+  expect(after.scrollTop.screen, 'the screen itself did not scroll').toBe(0);
+  await expect(reset).toBeInViewport({ ratio: 1 });
+
+  await lastKey.tap();
+  await expect(lastKey).toHaveAttribute('aria-pressed', 'true');
+  await lastKey.tap();
+  await expect(lastKey).toHaveAttribute('aria-pressed', 'false');
+}
+
+async function labelContrast(page: Page, id: string): Promise<{ contrast: number; hover: boolean }> {
+  return page.evaluate((target) => {
+    const parse = (value: string): [number, number, number, number] => {
+      const parts = (value.match(/[\d.]+/g) ?? []).map(Number);
+      return [parts[0] ?? 0, parts[1] ?? 0, parts[2] ?? 0, parts[3] ?? 1];
+    };
+    const luminance = ([r, g, b]: number[]): number => {
+      const channel = (c: number) => { const s = c / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
+      return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+    };
+    const el = document.getElementById(target)!;
+    const layers: Array<[number, number, number, number]> = [];
+    for (let node: HTMLElement | null = el; node; node = node.parentElement) {
+      const layer = parse(getComputedStyle(node).backgroundColor);
+      if (layer[3] === 0) continue;
+      layers.push(layer);
+      if (layer[3] === 1) break;
+    }
+    let surface = [255, 255, 255];
+    for (let i = layers.length - 1; i >= 0; i--) {
+      const [r, g, b, a] = layers[i];
+      surface = [r * a + surface[0] * (1 - a), g * a + surface[1] * (1 - a), b * a + surface[2] * (1 - a)];
+    }
+    const [r, g, b, a] = parse(getComputedStyle(el).color);
+    const text = [r * a + surface[0] * (1 - a), g * a + surface[1] * (1 - a), b * a + surface[2] * (1 - a)];
+    const [light, dark] = [luminance(text), luminance(surface)].sort((x, y) => y - x);
+    return { contrast: (light + 0.05) / (dark + 0.05), hover: el.matches(':hover') };
+  }, id);
 }
 
 /** Cyan pixels of the hitbox legend drawn by the real renderer at the arena's top-left. */
@@ -438,7 +756,11 @@ test('a difficulty change from the story pause keeps the fight and applies on th
   await page.clock.runFor(1800);
   await expect(arena).toHaveAttribute('data-phase', 'fighting');
   await expect(arena).toHaveAttribute('data-difficulty', 'warmup');
+  // Start live play before pausing so resume must advance the clock.
+  expect(Number(await arena.getAttribute('data-time'))).toBe(0);
+  await page.keyboard.press('KeyD');
   await page.clock.runFor(2000);
+  expect(Number(await arena.getAttribute('data-time'))).toBeGreaterThan(0);
 
   await page.keyboard.press('Escape');
   await expect(arena).toHaveAttribute('data-phase', 'paused');
@@ -828,4 +1150,205 @@ test('settings fit the acceptance viewports without clipping', async ({ page }) 
       }
     }
   }
+});
+
+for (const locale of ['ru', 'en'] as const) {
+  test(`the short landscape settings keep Reset, Back and Difficulty reachable by touch (${locale})`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'touch route');
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.addInitScript(saved => localStorage.setItem('mu-boxer.settings', JSON.stringify(saved)), { version: 1, locale, soundEnabled: true });
+    await toMenu(page);
+    await page.locator('#settings').tap();
+    await expect(body(page)).toHaveAttribute('data-screen', 'settings');
+    await expect(page.locator('#settings-screen')).toBeVisible();
+    await expect(page.locator(`#settings-lang-${locale}`)).toHaveAttribute('aria-pressed', 'true');
+
+    await expectGameTabReachable(page, `${locale} before reset`);
+
+    await page.locator('#settings-difficulty-warmup').tap();
+    await expect(page.locator('#settings-difficulty-warmup')).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(async () => JSON.parse((await settingsJson(page)) ?? '{}')).toMatchObject({ difficulty: 'warmup' });
+
+    await page.locator('#settings-reset').tap();
+    await expect(page.locator('#settings-difficulty-street')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#settings-difficulty-warmup')).toHaveAttribute('aria-pressed', 'false');
+    await expect.poll(async () => JSON.parse((await settingsJson(page)) ?? '{}')).toMatchObject({ difficulty: 'street' });
+    if (locale === 'ru') {
+      await expect(page.locator('#settings-status')).toHaveText('Настройки сброшены.');
+    } else {
+      // Reset also restores the default locale.
+      await expect(page.locator('#settings-lang-ru')).toHaveAttribute('aria-pressed', 'true');
+    }
+    await expectGameTabReachable(page, locale === 'en' ? 'after reset from en (defaults: interface back to RU)' : 'ru after reset');
+    if (locale === 'en') {
+      await page.locator('#settings-lang-en').tap();
+      await expect(page.locator('#settings-tab-game')).toHaveText('GAME');
+      await expect(page.locator('#settings-status')).toHaveText('');
+      await expectGameTabReachable(page, 'en after reset, language chosen again');
+    }
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expectGameTabReachable(page, `${locale} rotated to portrait`);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expectGameTabReachable(page, `${locale} rotated back`);
+
+    await page.locator('#settings-back').tap();
+    await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+    await expect(page.locator('#settings')).toBeFocused();
+    await page.locator('#settings').tap();
+    await expect(page.locator(`#settings-lang-${locale}`)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#settings-difficulty-street')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test(`the short landscape Controls tab keeps its reset and the last key row reachable by touch (${locale})`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile', 'touch route');
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.addInitScript(saved => localStorage.setItem('mu-boxer.settings', JSON.stringify(saved)), { version: 1, locale, soundEnabled: true });
+    await toMenu(page);
+    await page.locator('#settings').tap();
+    await expect(page.locator('#settings-screen')).toBeVisible();
+    await page.locator('#settings-tab-controls').tap();
+    await expectControlsReachable(page, `${locale} controls`);
+  });
+}
+
+test('the short landscape pause settings keep Reset, Back and Difficulty reachable by touch', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'touch route');
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.addInitScript(() => {
+    localStorage.setItem('mu-boxer.settings', JSON.stringify({ version: 1, locale: 'ru', soundEnabled: false }));
+    localStorage.setItem('mu-boxer.campaign', JSON.stringify({ version: 1, stage: 'worker' }));
+  });
+  await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
+  await page.goto(`${gameUrl}?renderScale=0.25`);
+  await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
+  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+  const arena = page.locator('#arena');
+  const cutscene = page.locator('#game-scene');
+  await page.locator('#continue').tap();
+  await expect(cutscene).toHaveAttribute('data-scene', 'worker');
+  await expect(cutscene).toHaveAttribute('data-load', 'ready');
+  await skipIntro(page);
+  await expect(body(page)).toHaveAttribute('data-screen', 'fight');
+  await expect(body(page)).toHaveAttribute('data-stage', 'worker');
+  await expect(arena).toHaveAttribute('data-loaded', 'true');
+  await page.clock.runFor(1800);
+  await expect(arena).toHaveAttribute('data-phase', 'fighting');
+  const hp = await page.locator('#player-hp').textContent();
+  const time = await arena.getAttribute('data-time');
+
+  await page.locator('#pause').tap();
+  await expect(arena).toHaveAttribute('data-phase', 'paused');
+  await expect(page.locator('#pause-card')).toBeVisible();
+  await page.locator('#fight-settings-toggle').tap();
+  await expect(page.locator('#settings-screen')).toBeVisible();
+  await expect(page.locator('#settings-back')).toHaveText(/назад к паузе/i);
+
+  await expectGameTabReachable(page, 'pause before reset');
+  await page.locator('#settings-difficulty-warmup').tap();
+  await expect(page.locator('#settings-difficulty-warmup')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#settings-reset').tap();
+  await expect(page.locator('#settings-difficulty-street')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#settings-status')).toHaveText('Настройки сброшены.');
+  await expectGameTabReachable(page, 'pause after reset');
+  await expect(arena).toHaveAttribute('data-phase', 'paused');
+  await expect(arena).toHaveAttribute('data-difficulty', 'street');
+  expect(await page.locator('#player-hp').textContent()).toBe(hp);
+  expect(await arena.getAttribute('data-time')).toBe(time);
+  expect(JSON.parse((await settingsJson(page))!).difficulty).toBe('street');
+
+  await page.locator('#settings-back').tap();
+  await expect(page.locator('#pause-card')).toBeVisible();
+  await expect(page.locator('#settings-screen')).toHaveCount(0);
+  await expect(page.locator('#resume')).toBeFocused();
+  await expect(arena).toHaveAttribute('data-phase', 'paused');
+  await page.locator('#resume').tap();
+  await expect(arena).toHaveAttribute('data-phase', 'fighting');
+});
+
+for (const [width, height] of [[320, 568], [683, 384]] as const) {
+  for (const locale of ['ru', 'en'] as const) {
+    test(`the compact Game rows stay readable and reachable by touch at ${width}x${height} (${locale})`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'mobile', 'touch route');
+      await page.setViewportSize({ width, height });
+      await page.addInitScript(saved => localStorage.setItem('mu-boxer.settings', JSON.stringify(saved)), { version: 1, locale, soundEnabled: true });
+      await toMenu(page);
+      await page.locator('#settings').tap();
+      await expect(page.locator('#settings-screen')).toBeVisible();
+      const label = `${width}x${height} ${locale}`;
+
+      await expectCompactRowsSound(page, `${label} before scrolling`);
+      await expectResetOutsideList(page, 'settings-reset');
+      const fixed = await expectSettingsTargets(page, `${label} reset`, ['settings-reset', 'settings-back'],
+        ['settings-reset', 'tail', 'settings-back'], GAME_ALLOWED);
+      expect(fixed.scrollTop, 'nothing was scrolled').toEqual({ screen: 0, panel: 0, body: 0 });
+      await expect(page.locator('#settings-reset')).toBeInViewport({ ratio: 1 });
+
+      const warmup = page.locator('#settings-difficulty-warmup');
+      await swipeUntilRevealed(page, warmup);
+      await swipeUntilRevealed(page, page.locator('#settings-fullscreen'));
+      await expectSettingsTargets(page, `${label} after the swipes`,
+        ['settings-difficulty-street', 'settings-difficulty-warmup', 'settings-fullscreen', 'settings-reset', 'settings-back'],
+        GAME_APART, GAME_ALLOWED);
+
+      await warmup.tap();
+      await expect(warmup).toHaveAttribute('aria-pressed', 'true');
+      await expect.poll(async () => JSON.parse((await settingsJson(page)) ?? '{}')).toMatchObject({ difficulty: 'warmup' });
+      await page.locator('#settings-reset').tap();
+      await expect(page.locator('#settings-difficulty-street')).toHaveAttribute('aria-pressed', 'true');
+      await expect.poll(async () => JSON.parse((await settingsJson(page)) ?? '{}')).toMatchObject({ difficulty: 'street' });
+      await expectCompactRowsSound(page, `${label} after reset`);
+    });
+  }
+}
+
+test('the narrow Controls tab keeps the device picks and the last key row reachable by touch (ru)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'touch route');
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.addInitScript(saved => localStorage.setItem('mu-boxer.settings', JSON.stringify(saved)), { version: 1, locale: 'ru', soundEnabled: true });
+  await toMenu(page);
+  await page.locator('#settings').tap();
+  await expect(page.locator('#settings-screen')).toBeVisible();
+  await page.locator('#settings-tab-controls').tap();
+  await expectCompactRowsSound(page, '320x568 ru controls');
+  await expectControlsReachable(page, '320x568 ru controls');
+});
+
+test('the versus pause settings keep the Reset label legible after a tap', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'touch route');
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.addInitScript(() => localStorage.setItem('mu-boxer.settings', JSON.stringify({ version: 1, locale: 'ru', soundEnabled: false })));
+  await page.clock.install({ time: new Date('2026-12-06T09:00:00Z') });
+  await page.goto(`${gameUrl}?renderScale=0.25`);
+  await page.clock.pauseAt(new Date('2026-12-06T10:00:00Z'));
+  await page.locator('#versus').tap();
+  await page.locator('#versus-mode-two').tap();
+  await page.locator('#versus-seat-p1').tap();
+  await page.locator('#versus-seat-p2').tap();
+  await page.locator('#versus-ready-p1').tap();
+  await page.locator('#versus-ready-p2').tap();
+  await confirmArenaStep(page, { touch: true });
+  const arena = page.locator('#arena');
+  for (let i = 0; i < 100 && (await arena.getAttribute('data-phase')) !== 'countdown'; i++) await page.clock.runFor(100);
+  await page.clock.runFor(3600);
+  await expect(arena).toHaveAttribute('data-phase', 'fighting');
+  await page.locator('#pause').tap();
+  await expect(page.locator('#pause-card')).toBeVisible();
+  await page.locator('#versus-settings-toggle').tap();
+  await expect(page.locator('#settings-screen')).toBeVisible();
+
+  const warmup = page.locator('#settings-difficulty-warmup');
+  await warmup.tap();
+  await expect(warmup).toHaveAttribute('aria-pressed', 'true');
+  const picked = await labelContrast(page, 'settings-difficulty-warmup');
+  expect(picked.contrast, `the picked level after its tap: ${JSON.stringify(picked)}`).toBeGreaterThanOrEqual(4.5);
+  await page.locator('#settings-reset').tap();
+  await expect(page.locator('#settings-difficulty-street')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#settings-status')).toHaveText('Настройки сброшены.');
+  const reset = await labelContrast(page, 'settings-reset');
+  expect(reset.hover, 'the tapped Reset is still under the finger').toBe(true);
+  expect(reset.contrast, `the Reset label after its tap: ${JSON.stringify(reset)}`).toBeGreaterThanOrEqual(4.5);
+  expect(JSON.parse((await settingsJson(page))!).difficulty).toBe('street');
 });

@@ -1598,6 +1598,8 @@ body:has(.game-scene:is([data-load="error"], [data-menu="open"])) { min-width: 0
   outline-offset: 2px;
 }
 .game-settings-panel {
+  --settings-panel-x: 16px;
+  --settings-panel-bottom: 8px;
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -1605,14 +1607,31 @@ body:has(.game-scene:is([data-load="error"], [data-menu="open"])) { min-width: 0
   min-height: 0;
   overflow-y: auto;
   gap: 2px;
-  padding: 10px 16px 8px;
+  padding: 10px var(--settings-panel-x) var(--settings-panel-bottom);
   border: 3px solid #14080c;
   background: #f3e3cd;
   color: #24151a;
   box-shadow: 6px 6px 0 #0b0706a8;
 }
-/* Rows keep their natural height; a tab longer than the screen scrolls inside the panel. */
+/* The list extends into the panel padding to keep focus rings visible. */
 .game-settings-panel > * { flex: 0 0 auto; }
+.game-settings-body > * { flex: 0 0 auto; }
+.game-settings-panel > .game-settings-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  overflow-y: auto;
+  margin: -5px calc(-1 * var(--settings-panel-x)) 0;
+  padding: 5px var(--settings-panel-x);
+  scroll-padding: 5px;
+  background:
+    linear-gradient(rgba(243, 227, 205, 0), #f3e3cd 70%) center bottom / 100% 24px no-repeat local,
+    linear-gradient(rgba(36, 21, 26, .22), rgba(36, 21, 26, 0)) center bottom / 100% 10px no-repeat scroll;
+}
+.game-settings-body:last-child { padding-bottom: 0; }
 .game-settings-row {
   display: flex;
   flex-wrap: wrap;
@@ -1665,7 +1684,7 @@ body:has(.game-scene:is([data-load="error"], [data-menu="open"])) { min-width: 0
   outline: 3px solid #ffd76a;
   outline-offset: 2px;
 }
-.game-settings-langs { display: inline-flex; }
+.game-settings-langs { display: inline-flex; flex-wrap: wrap; }
 .game-settings-lang {
   min-width: 56px;
   min-height: 44px;
@@ -1678,7 +1697,8 @@ body:has(.game-scene:is([data-load="error"], [data-menu="open"])) { min-width: 0
   font-weight: 900;
   letter-spacing: .06em;
 }
-.game-settings-lang + .game-settings-lang { margin-left: -2px; }
+/* The shared border sits on the right, so a choice that wraps to a new line starts flush. */
+.game-settings-lang:not(:last-child) { margin-right: -2px; }
 .game-settings-lang:hover { background: #fffaf1; }
 .game-settings-lang[aria-pressed="true"] {
   background: #b8443a;
@@ -1704,8 +1724,6 @@ body:has(.game-scene:is([data-load="error"], [data-menu="open"])) { min-width: 0
 }
 .game-settings-reset:hover { background: #7d2620; }
 .game-settings-reset:focus-visible { outline: 3px solid #ffd76a; outline-offset: 2px; }
-/* Keyboard profiles: a responsive grid of action rows. The panel itself is the
-   scroll area, so a long list never pushes the sheet over its own height. */
 .game-settings-keys {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
@@ -1750,8 +1768,13 @@ body:has(.game-scene:is([data-load="error"], [data-menu="open"])) { min-width: 0
 .game-settings-keycap[aria-pressed="true"] { background: #ffd76a; box-shadow: 0 0 0 3px #ffd76a; }
 .game-settings-keycap:focus-visible { outline: 3px solid #ffd76a; outline-offset: 2px; }
 .game-settings-keys-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
-.game-settings-status { margin: 0; min-height: 18px; color: #2f5d46; font-size: 12px; font-weight: 800; }
-.game-settings-error { margin: 0; color: #7d2620; font-size: 12px; font-weight: 800; }
+/* Override the fight overlay’s paragraph styles inside pause settings. */
+.game-settings .game-settings-status { margin: 0; min-height: 18px; color: #2f5d46; font-size: 12px; font-weight: 800; }
+.game-settings-tail {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+}
+.game-settings-tail > .game-settings-status { align-self: stretch; }
+.game-settings .game-settings-error { margin: 0; color: #7d2620; font-size: 12px; font-weight: 800; }
 .game-settings-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .game-settings-back {
   min-height: 44px;
@@ -1778,25 +1801,46 @@ body:has(.game-scene:is([data-load="error"], [data-menu="open"])) { min-width: 0
   .game-settings-tabs { gap: 6px; }
   /* Three tabs share the phone width: content-sized caps instead of fixed minimums. */
   .game-settings-tab { min-height: 44px; min-width: 0; padding: 7px 12px; }
-  .game-settings-panel { padding: 8px 12px 6px; box-shadow: 4px 4px 0 #0b0706a8; }
+  .game-settings-panel { --settings-panel-x: 12px; --settings-panel-bottom: 6px; padding: 8px 12px 6px; box-shadow: 4px 4px 0 #0b0706a8; }
   .game-settings-row { min-height: 50px; gap: 8px 12px; }
 }
+/* Keep at least one row usable above Reset and let the page scroll on shorter screens. */
 @media (max-height: 500px) {
   .game-settings-scroll { gap: 4px; padding: 2px 10px 6px; }
   .game-settings-title { font-size: clamp(26px, 7.4vh, 40px); }
   .game-settings-kicker { display: none; }
   .game-settings-tabs { gap: 6px; }
-  .game-settings-tab { min-height: 40px; min-width: 80px; padding: 5px 18px; font-size: 15px; }
-  .game-settings-panel { padding: 4px 10px; }
-  .game-settings-row { min-height: 42px; padding: 2px 0; }
-  .game-settings-label { font-size: 15px; }
-  .game-settings-switch, .game-settings-lang { min-height: 40px; }
-  .game-settings-reset { min-height: 40px; margin-top: 2px; }
-  .game-settings-keycap { min-height: 40px; }
-  .game-settings-key { min-height: 42px; }
+  .game-settings-tab { min-height: 44px; min-width: 80px; padding: 5px 18px; font-size: 16px; }
+  .game-settings-panel { --settings-panel-x: 10px; --settings-panel-bottom: 4px; min-height: 120px; padding: 4px 10px; }
+  .game-settings-row { min-height: 44px; padding: 2px 0; }
+  .game-settings-label { font-size: 16px; }
+  .game-settings-switch, .game-settings-lang { min-height: 44px; font-size: 16px; }
+  .game-settings-reset { min-height: 44px; margin-top: 0; font-size: 16px; }
+  .game-settings-keycap { min-height: 44px; font-size: 16px; }
+  .game-settings-key { min-height: 44px; }
   #settings-controls-hint { display: none; }
-  .game-settings-status { min-height: 0; }
-  .game-settings-back { min-height: 40px; }
+  .game-settings .game-settings-status { min-height: 0; }
+  .game-settings-back { min-height: 44px; font-size: 16px; }
+  .game-settings-tail { padding-top: 2px; padding-bottom: 2px; }
+  /* The pause card supplies a title. Keep the inner heading accessible in its grid row. */
+  :is(.game-fight #fight-settings-host, .versus-fight #versus-settings-host) .game-settings { padding: 6px 0 0; }
+  :is(.game-fight #fight-settings-host, .versus-fight #versus-settings-host) .game-settings-head { height: 0; overflow: hidden; }
+}
+/* Flex lines grow with wrapped labels. Pinning Reset here would cover Difficulty in the pause menu. */
+@media (max-height: 500px) and (min-width: 740px) {
+  #settings-panel-game { display: flex; flex-direction: row; flex-wrap: wrap; align-content: flex-start; column-gap: 24px; }
+  #settings-panel-game > .game-settings-body { display: contents; overflow: visible; }
+  #settings-panel-game :is(.game-settings-row, .game-settings-tail) { flex: 1 1 calc(50% - 12px); min-width: 0; }
+  #settings-panel-game :is(.game-settings-row:nth-of-type(3), .game-settings-error) { flex-basis: 100%; }
+  #settings-panel-game .game-settings-row { flex-wrap: nowrap; }
+  #settings-panel-game .game-settings-langs { flex-shrink: 0; }
+  #settings-panel-game > .game-settings-tail { align-self: center; }
+}
+@media (max-width: 420px) {
+  .game-settings-tab { min-width: 0; padding-inline: 8px; letter-spacing: .06em; }
+}
+@media (max-width: 340px) {
+  .game-settings-tab { padding-inline: 6px; letter-spacing: 0; }
 }
 
 .versus-select, .versus-select * { box-sizing: border-box; }
@@ -2893,7 +2937,7 @@ body:has(.versus-fight) { min-width: 0; }
   background: transparent; color: var(--paper); font: inherit; font-size: clamp(20px, 2.2vw, 28px);
   text-transform: uppercase; text-align: left; letter-spacing: -.015em; box-shadow: none; transform: none;
 }
-.versus-fight .pause-card button::before, .versus-fight #versus-result > button::before { content: ''; position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 25px; height: 25px; background: currentColor; mask: var(--menu-icon, linear-gradient(transparent, transparent)) center / contain no-repeat; }
+.versus-fight .pause-card button:not(#versus-settings-host button)::before, .versus-fight #versus-result > button::before { content: ''; position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 25px; height: 25px; background: currentColor; mask: var(--menu-icon, linear-gradient(transparent, transparent)) center / contain no-repeat; }
 .versus-fight #resume { --menu-icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M7 4L20 12 7 20Z" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'); }
 .versus-fight #pause-guide { --menu-icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M6 20V14L3 10V7Q3 5 5 5L8 9V3H11V8 2H14V8 3H17V9 5H20V15L17 20Z" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'); }
 .versus-fight #versus-devices-toggle { --menu-icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M5 8H19L22 18Q22 21 19 19L16 16H8L5 19Q2 21 2 18ZM7 9V14M4.5 11.5H9.5M16 10H16.1M19 13H19.1" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'); }
@@ -2906,9 +2950,9 @@ body:has(.versus-fight) { min-width: 0; }
   margin-bottom: 4px; border: 3px solid var(--ink); outline: 1px solid var(--paper); outline-offset: -6px;
   background: var(--p1); color: var(--ink); transform: skewX(-10deg); min-height: 54px;
 }
-.versus-fight .pause-card button:hover, .versus-fight #versus-result > button:hover { background-color: #f3dec21a; }
+.versus-fight .pause-card button:not(#versus-settings-host button):hover, .versus-fight #versus-result > button:hover { background-color: #f3dec21a; }
 .versus-fight .pause-card button.primary#resume:hover, .versus-fight #versus-result > #versus-rematch:hover { background: #f5bd69; }
-.versus-fight .pause-card :focus, .versus-fight #versus-result :focus { outline: 3px solid var(--paper); outline-offset: 1px; }
+.versus-fight .pause-card :focus:not(#versus-settings-host *), .versus-fight #versus-result :focus { outline: 3px solid var(--paper); outline-offset: 1px; }
 .versus-fight .pause-card[data-panel="guide"] > :is(h2, #resume, #pause-guide, #versus-devices-toggle, #versus-settings-toggle, #versus-quit, #versus-pause-devices),
 .versus-fight .pause-card[data-panel="devices"] > :is(h2, #resume, #pause-guide, #versus-devices-toggle, #versus-settings-toggle, #versus-quit, #versus-pause-devices),
 .versus-fight .pause-card[data-panel="settings"] > :is(h2, #resume, #pause-guide, #versus-devices-toggle, #versus-settings-toggle, #versus-quit, #versus-pause-devices) { display: none; }

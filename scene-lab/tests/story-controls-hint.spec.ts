@@ -74,6 +74,13 @@ async function reachFight(page: Page, route: Route = {}, skipScenes = false): Pr
   await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
 }
 
+// The fake clock alone cannot deliver the resize event.
+async function resizeTo(page: Page, width: number, height: number): Promise<void> {
+  const seen = page.evaluate(() => new Promise<void>(resolve => window.addEventListener('resize', () => resolve(), { once: true })));
+  await page.setViewportSize({ width, height });
+  await seen;
+}
+
 /** Waits for the named Worker commitment through real frame pumps. */
 async function waitForWorkerAction(page: Page, kind: string): Promise<void> {
   for (let i = 0; i < 200; i++) {
@@ -130,12 +137,15 @@ test('the natural path shows the live bindings before the first windup and the k
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   expect(await num(page, 'worker-action')).toBe(0);
+  expect(await num(page, 'time')).toBe(0);
 
-  // The displayed walk keys move the fighter.
   await arena(page).focus();
   const x0 = await num(page, 'player-x');
   await page.keyboard.down('KeyD');
-  await page.clock.runFor(300);
+  await page.clock.runFor(32);
+  expect(await num(page, 'player-x')).toBeGreaterThan(x0);
+  expect(await num(page, 'time')).toBeGreaterThan(0);
+  await page.clock.runFor(268);
   await page.keyboard.up('KeyD');
   expect(await num(page, 'player-x')).toBeGreaterThan(x0);
 
@@ -156,6 +166,37 @@ test('the natural path shows the live bindings before the first windup and the k
   await expect(page.locator('#player-hp')).toHaveText('200 / 200');
   await page.keyboard.up('KeyL');
   await page.screenshot({ path: info.outputPath('hint-block-spin-1366x768-ru.png') });
+});
+
+test('the visible strip holds the live fight for a bounded read, then it runs on its own (#1008)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'the keycap strip is a desktop affordance');
+  test.setTimeout(180_000);
+  await pinRoundSeed(page);
+  await reachFight(page, { renderScale: 0.25 }, true);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'countdown');
+  await expect(hint(page)).toBeVisible();
+  // Measure from the initial hint, including the countdown.
+  const expectWaiting = async (label: string): Promise<void> => {
+    await expect(arena(page), label).toHaveAttribute('data-phase', 'fighting');
+    await expect(arena(page), label).toHaveAttribute('data-worker-action', '');
+    await expect(hint(page), label).toBeVisible();
+    expect(await num(page, 'time'), `${label}: combat time`).toBe(0);
+    await expect(page.locator('#player-hp'), label).toHaveText('200 / 200');
+    await expect(page.locator('#worker-hp'), label).toHaveText('240 / 240');
+  };
+  const x0 = await num(page, 'player-x');
+
+  await page.clock.runFor(1800);
+  await expectWaiting('after the countdown');
+  await page.clock.runFor(2200);
+  await expectWaiting('four seconds in');
+  await page.clock.runFor(1000);
+  await expectWaiting('five seconds in');
+  expect(await num(page, 'player-x')).toBe(x0);
+  await expect(page.locator('#timer')).toHaveText('90');
+
+  await page.clock.runFor(1100);
+  expect(await num(page, 'time')).toBeGreaterThan(0);
 });
 
 test('the skipped cutscene path presents the same bindings in time (#1008)', async ({ page }, info) => {
@@ -180,11 +221,14 @@ test('a remapped key rewrites the hint and the displayed action follows it (#100
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   await arena(page).focus();
-  // The displayed letter fires the action: I jabs, the dead J does nothing.
+  await page.clock.runFor(500);
+  expect(await num(page, 'time')).toBe(0);
+  // The first remapped tap must both start combat and land the jab.
   await page.keyboard.press('KeyI');
-  await page.clock.runFor(120);
+  await page.clock.runFor(32);
   await expect(arena(page)).toHaveAttribute('data-player-action', 'jab');
-  await page.clock.runFor(700);
+  expect(await num(page, 'time')).toBeGreaterThan(0);
+  await page.clock.runFor(788);
   await expect(arena(page)).toHaveAttribute('data-player-action', '');
   await page.keyboard.press('KeyJ');
   await page.clock.runFor(120);
@@ -215,11 +259,13 @@ test('a dismissal lasts the session, the fight never stops and the reopen chip r
   await reachFight(page, { renderScale: 0.25 }, true);
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
-
+  expect(await num(page, 'time')).toBe(0);
   await page.locator('#controls-hint-close').click();
   await expect(hint(page)).toBeHidden();
   await expect(reopen(page)).toBeVisible();
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await page.clock.runFor(100);
+  expect(await num(page, 'time')).toBeGreaterThan(0);
 
   // The keyboard never lost the fighter: the walk keys still act.
   await arena(page).focus();
@@ -234,6 +280,38 @@ test('a dismissal lasts the session, the fight never stops and the reopen chip r
   await expect(hint(page)).toBeVisible();
   await expect(reopen(page)).toBeHidden();
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  const timeAtReopen = await num(page, 'time');
+  await page.clock.runFor(200);
+  expect(await num(page, 'time')).toBeGreaterThan(timeAtReopen);
+});
+
+test('a pause during the read keeps the fight waiting and never restarts the read (#1008)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'the keycap strip is a desktop affordance');
+  test.setTimeout(180_000);
+  await pinRoundSeed(page);
+  await reachFight(page, { renderScale: 0.25 }, true);
+  await expect(hint(page)).toBeVisible();
+  await page.clock.runFor(3000);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  expect(await num(page, 'time')).toBe(0);
+
+  await page.keyboard.press('Escape');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+  await page.clock.runFor(5000);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+  expect(await num(page, 'time')).toBe(0);
+  await expect(page.locator('#player-hp')).toHaveText('200 / 200');
+  await expect(page.locator('#timer')).toHaveText('90');
+
+  await page.locator('#resume').click();
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await expect(hint(page)).toBeVisible();
+  expect(await num(page, 'time')).toBe(0);
+  await page.clock.runFor(2000);
+  expect(await num(page, 'time')).toBe(0);
+  await expect(page.locator('#player-hp')).toHaveText('200 / 200');
+  await page.clock.runFor(1200);
+  expect(await num(page, 'time')).toBeGreaterThan(0);
 });
 
 test('a retry launch shows the bindings again (#1008)', async ({ page }, info) => {
@@ -262,20 +340,44 @@ test('the strip serves the short laptop window and yields to the touch panel at 
   test.skip(info.project.name !== 'desktop', 'the keycap strip is a desktop affordance');
   test.setTimeout(180_000);
   await reachFight(page, { renderScale: 0.25 }, true);
-  // Short laptop (13" windowed): the keycap strip stays visible and clear.
-  await page.setViewportSize({ width: 1280, height: 700 });
+  await page.clock.runFor(1800);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  expect(await num(page, 'time')).toBe(0);
+  await resizeTo(page, 1280, 700);
   await expect(hint(page)).toBeVisible();
   await expectHintClear(page);
+  await page.clock.runFor(500);
+  expect(await num(page, 'time')).toBe(0);
   await page.screenshot({ path: info.outputPath('hint-laptop-1280x700-ru.png') });
   // 200% text/scale equivalent (683×384 CSS): the short-landscape grid hides
   // the keyboard strip and the labelled touch panel with the same live
   // keycaps teaches the bindings instead — no clipped strip remains.
-  await page.setViewportSize({ width: 683, height: 384 });
+  await resizeTo(page, 683, 384);
   await expect(hint(page)).toBeHidden();
   await expect(page.locator('[data-input=light]')).toBeVisible();
   await expect(page.locator('[data-input=light]')).toContainText('УДАР');
   await expect(page.locator('[data-input=block]')).toBeVisible();
+  await page.clock.runFor(200);
+  expect(await num(page, 'time')).toBeGreaterThan(0);
   await page.screenshot({ path: info.outputPath('hint-zoom200-683x384-ru.png') });
+  await resizeTo(page, 1366, 768);
+  await expect(hint(page)).toBeVisible();
+  const timeAtRestore = await num(page, 'time');
+  await page.clock.runFor(200);
+  expect(await num(page, 'time')).toBeGreaterThan(timeAtRestore);
+});
+
+test('a launch whose strip is off screen starts the fight at once (#1008)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'the keycap strip is a desktop affordance');
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 683, height: 384 });
+  await reachFight(page, { renderScale: 0.25 }, true);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'countdown');
+  await expect(hint(page)).toBeHidden();
+  await expect(page.locator('[data-input=light]')).toBeVisible();
+  await page.clock.runFor(1800);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  expect(await num(page, 'time')).toBeGreaterThan(0);
 });
 
 test('a coarse pointer keeps the touch panel and never the keyboard strip (#1008)', async ({ page }, info) => {
@@ -289,6 +391,9 @@ test('a coarse pointer keeps the touch panel and never the keyboard strip (#1008
   await expect(page.locator('[data-input=light]')).toBeVisible();
   await expect(page.locator('[data-input=light]')).toContainText('УДАР');
   await expect(page.locator('[data-input=block]')).toContainText('БЛОК');
+  await page.clock.runFor(1800);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  expect(await num(page, 'time')).toBeGreaterThan(0);
 });
 
 /** One real exchange, measured at the same instants on each screen. */
@@ -361,6 +466,8 @@ for (const [locale, quota] of [['ru', false], ['en', false], ['en', true]] as co
       return result;
     };
     const idle = await frames();
+    // Start live play before waiting for the first attack.
+    if (!touch) await page.keyboard.press('KeyD');
     await waitForWorkerAction(page, 'spin');
     await expect(page.locator('#fight-hint')).toContainText(locale === 'ru' ? 'ДВА УДАРА' : 'TWO STRIKES');
     expect(await frames()).toEqual(idle);

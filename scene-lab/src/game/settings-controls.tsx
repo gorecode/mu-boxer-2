@@ -315,167 +315,171 @@ export function SettingsControlsPanel({ seat, onSeatChange, padCapture }: {
       data-seat={seat}
       data-device={device}
     >
-      <div className="game-settings-row">
-        <span className="game-settings-label" id="settings-controls-seat-label">{t('game:settings.controls.seats')}</span>
-        <div className="game-settings-langs" role="group" aria-labelledby="settings-controls-seat-label">
-          {(['p1', 'p2'] as const).map(candidate => (
+      <div className="game-settings-body">
+        <div className="game-settings-row">
+          <span className="game-settings-label" id="settings-controls-seat-label">{t('game:settings.controls.seats')}</span>
+          <div className="game-settings-langs" role="group" aria-labelledby="settings-controls-seat-label">
+            {(['p1', 'p2'] as const).map(candidate => (
+              <button
+                key={candidate}
+                id={`settings-controls-seat-${candidate}`}
+                type="button"
+                className="game-settings-lang"
+                aria-pressed={seat === candidate}
+                aria-label={t(`game:settings.controls.seatLabel.${candidate}`)}
+                onClick={() => switchSeat(candidate)}
+              >
+                {t(`game:settings.controls.seatShort.${candidate}`)}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="game-settings-row">
+          <span className="game-settings-label" id="settings-controls-device-label">{t('game:settings.controls.deviceLabel')}</span>
+          <div className="game-settings-langs" role="group" aria-labelledby="settings-controls-device-label">
+            {DEVICES.map(candidate => (
+              <button
+                key={candidate}
+                id={`settings-controls-device-${candidate}`}
+                type="button"
+                className="game-settings-lang"
+                aria-pressed={device === candidate}
+                onClick={() => switchDevice(candidate)}
+              >
+                {t(`game:settings.controls.device.${candidate}`)}
+              </button>
+            ))}
+          </div>
+        </div>
+        <p className="game-settings-note" id="settings-controls-hint">
+          {device === 'gamepad' ? t('game:settings.controls.padHint') : t('game:settings.controls.hint')}
+        </p>
+        {device === 'keyboard' ? (
+          <div className="game-settings-keys" aria-label={t('game:settings.controls.seats')}>
+            {KEYBOARD_ACTIONS.map(action => {
+              const armed = capture?.action === action;
+              const code = profile[action][0] ?? '';
+              return (
+                <div key={action} className="game-settings-key" data-action={action}>
+                  <span className="game-settings-key-name" id={`settings-key-name-${action}`} aria-hidden="true">
+                    {actionName(action)}
+                  </span>
+                  <button
+                    id={`settings-key-${seat}-${action}`}
+                    type="button"
+                    className="game-settings-keycap"
+                    aria-pressed={armed}
+                    aria-label={armed
+                      ? t('game:settings.controls.captureActive', { action: actionName(action) })
+                      : t('game:settings.controls.captureAria', {
+                        action: actionName(action),
+                        seat: t(`game:settings.controls.seatLabel.${seat}`),
+                        code: keyLabel(code),
+                      })}
+                    onBlur={() => { if (capture?.action === action) setCapture(null); }}
+                    onClick={() => arm(action)}
+                  >
+                    {armed ? '…' : keyLabel(code)}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="game-settings-keys" aria-label={t('game:settings.controls.seats')}>
+            {PAD_COMBAT_ACTIONS.map(action => {
+              const armed = padArmed === action;
+              const label = padKeycap(action);
+              return (
+                <div key={action} className="game-settings-key" data-action={action}>
+                  <span className="game-settings-key-name" id={`settings-pad-name-${action}`} aria-hidden="true">
+                    {actionName(action)}
+                  </span>
+                  <button
+                    id={`settings-pad-${seat}-${action}`}
+                    type="button"
+                    className="game-settings-keycap"
+                    aria-pressed={armed}
+                    aria-label={armed
+                      ? t('game:settings.controls.padCaptureActive', { action: actionName(action) })
+                      : t('game:settings.controls.padCaptureAria', {
+                        action: actionName(action),
+                        seat: t(`game:settings.controls.seatLabel.${seat}`),
+                        button: label,
+                      })}
+                    onBlur={() => { if (padArmed === action) closePadCapture(); }}
+                    onClick={() => armPad(action)}
+                  >
+                    {armed ? '…' : label}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        <p className="game-settings-error" id="settings-controls-conflict" role="alert">{conflictText()}</p>
+        {(pending || pendingPad) && (
+          <div className="game-settings-keys-actions" id="settings-controls-decisions" ref={decisionsRef}>
             <button
-              key={candidate}
-              id={`settings-controls-seat-${candidate}`}
+              id="settings-controls-override"
               type="button"
-              className="game-settings-lang"
-              aria-pressed={seat === candidate}
-              aria-label={t(`game:settings.controls.seatLabel.${candidate}`)}
-              onClick={() => switchSeat(candidate)}
-            >
-              {t(`game:settings.controls.seatShort.${candidate}`)}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="game-settings-row">
-        <span className="game-settings-label" id="settings-controls-device-label">{t('game:settings.controls.deviceLabel')}</span>
-        <div className="game-settings-langs" role="group" aria-labelledby="settings-controls-device-label">
-          {DEVICES.map(candidate => (
-            <button
-              key={candidate}
-              id={`settings-controls-device-${candidate}`}
-              type="button"
-              className="game-settings-lang"
-              aria-pressed={device === candidate}
-              onClick={() => switchDevice(candidate)}
-            >
-              {t(`game:settings.controls.device.${candidate}`)}
-            </button>
-          ))}
-        </div>
-      </div>
-      <p className="game-settings-note" id="settings-controls-hint">
-        {device === 'gamepad' ? t('game:settings.controls.padHint') : t('game:settings.controls.hint')}
-      </p>
-      {device === 'keyboard' ? (
-        <div className="game-settings-keys" aria-label={t('game:settings.controls.seats')}>
-          {KEYBOARD_ACTIONS.map(action => {
-            const armed = capture?.action === action;
-            const code = profile[action][0] ?? '';
-            return (
-              <div key={action} className="game-settings-key" data-action={action}>
-                <span className="game-settings-key-name" id={`settings-key-name-${action}`} aria-hidden="true">
-                  {actionName(action)}
-                </span>
-                <button
-                  id={`settings-key-${seat}-${action}`}
-                  type="button"
-                  className="game-settings-keycap"
-                  aria-pressed={armed}
-                  aria-label={armed
-                    ? t('game:settings.controls.captureActive', { action: actionName(action) })
-                    : t('game:settings.controls.captureAria', {
-                      action: actionName(action),
-                      seat: t(`game:settings.controls.seatLabel.${seat}`),
-                      code: keyLabel(code),
-                    })}
-                  onBlur={() => { if (capture?.action === action) setCapture(null); }}
-                  onClick={() => arm(action)}
-                >
-                  {armed ? '…' : keyLabel(code)}
-                </button>
-              </div>
-            );
-          })}
-        </div>
-      ) : (
-        <div className="game-settings-keys" aria-label={t('game:settings.controls.seats')}>
-          {PAD_COMBAT_ACTIONS.map(action => {
-            const armed = padArmed === action;
-            const label = padKeycap(action);
-            return (
-              <div key={action} className="game-settings-key" data-action={action}>
-                <span className="game-settings-key-name" id={`settings-pad-name-${action}`} aria-hidden="true">
-                  {actionName(action)}
-                </span>
-                <button
-                  id={`settings-pad-${seat}-${action}`}
-                  type="button"
-                  className="game-settings-keycap"
-                  aria-pressed={armed}
-                  aria-label={armed
-                    ? t('game:settings.controls.padCaptureActive', { action: actionName(action) })
-                    : t('game:settings.controls.padCaptureAria', {
-                      action: actionName(action),
-                      seat: t(`game:settings.controls.seatLabel.${seat}`),
-                      button: label,
-                    })}
-                  onBlur={() => { if (padArmed === action) closePadCapture(); }}
-                  onClick={() => armPad(action)}
-                >
-                  {armed ? '…' : label}
-                </button>
-              </div>
-            );
-          })}
-        </div>
-      )}
-      <p className="game-settings-error" id="settings-controls-conflict" role="alert">{conflictText()}</p>
-      {(pending || pendingPad) && (
-        <div className="game-settings-keys-actions" id="settings-controls-decisions" ref={decisionsRef}>
-          <button
-            id="settings-controls-override"
-            type="button"
-            className="game-settings-switch"
-            hidden={pending ? pending.conflict.empties : false}
-            onClick={() => {
-              if (pending) {
-                const { seat: targetSeat, action, code, conflict } = pending;
-                void assignKeyboardBinding({
-                  seat: targetSeat, action, code, approved: conflict,
-                }).then(result => {
-                  if (result.ok) {
-                    setPending(null);
-                    setNotice(t('game:settings.controls.saved', { action: actionName(action), code: keyLabel(code) }));
-                    return;
-                  }
-                  if (result.conflict) setPending({ seat: targetSeat, action, code, conflict: result.conflict });
-                });
-                return;
-              }
-              const { action, button, conflict } = pendingPad!;
-              void assignPadBinding(seat, { action, button, approved: conflict }).then(result => {
-                if (result.ok) {
-                  setPendingPad(null);
-                  setNotice(t('game:settings.controls.padSaved', { action: actionName(action), button: padButtonLabel(button) }));
+              className="game-settings-switch"
+              hidden={pending ? pending.conflict.empties : false}
+              onClick={() => {
+                if (pending) {
+                  const { seat: targetSeat, action, code, conflict } = pending;
+                  void assignKeyboardBinding({
+                    seat: targetSeat, action, code, approved: conflict,
+                  }).then(result => {
+                    if (result.ok) {
+                      setPending(null);
+                      setNotice(t('game:settings.controls.saved', { action: actionName(action), code: keyLabel(code) }));
+                      return;
+                    }
+                    if (result.conflict) setPending({ seat: targetSeat, action, code, conflict: result.conflict });
+                  });
                   return;
                 }
-                if (result.conflict) setPendingPad({ action, button, conflict: result.conflict });
-              });
-            }}
-          >
-            {t('game:settings.controls.override')}
-          </button>
-          <button
-            id="settings-controls-cancel"
-            type="button"
-            className="game-settings-switch"
-            onClick={() => {
-              setPending(null);
-              setPendingPad(null);
-            }}
-          >
-            {t('game:settings.controls.cancel')}
-          </button>
-        </div>
-      )}
-      <button
-        id="settings-controls-reset"
-        type="button"
-        className="game-settings-reset"
-        onClick={restoreProfile}
-      >
-        {t('game:settings.controls.reset')}
-      </button>
-      <p className="game-settings-status" id="settings-controls-status" role="status" aria-live="polite">
-        {padStatusLabel() || notice}
-      </p>
+                const { action, button, conflict } = pendingPad!;
+                void assignPadBinding(seat, { action, button, approved: conflict }).then(result => {
+                  if (result.ok) {
+                    setPendingPad(null);
+                    setNotice(t('game:settings.controls.padSaved', { action: actionName(action), button: padButtonLabel(button) }));
+                    return;
+                  }
+                  if (result.conflict) setPendingPad({ action, button, conflict: result.conflict });
+                });
+              }}
+            >
+              {t('game:settings.controls.override')}
+            </button>
+            <button
+              id="settings-controls-cancel"
+              type="button"
+              className="game-settings-switch"
+              onClick={() => {
+                setPending(null);
+                setPendingPad(null);
+              }}
+            >
+              {t('game:settings.controls.cancel')}
+            </button>
+          </div>
+        )}
+      </div>
+      <div className="game-settings-tail">
+        <button
+          id="settings-controls-reset"
+          type="button"
+          className="game-settings-reset"
+          onClick={restoreProfile}
+        >
+          {t('game:settings.controls.reset')}
+        </button>
+        <p className="game-settings-status" id="settings-controls-status" role="status" aria-live="polite">
+          {padStatusLabel() || notice}
+        </p>
+      </div>
     </section>
   );
 }
