@@ -775,6 +775,7 @@ export const practice = {
   summary: 'ВЫПОЛНЕНО {{success}} · ОШИБОК {{failure}}',
   successNote: 'Получилось!',
   attemptStats: 'Попаданий: {{hits}} · снято HP: {{damage}} ({{percent}}%)',
+  masthead: { chapter: 'ПРАКТИКА', subtitle: 'НЕПРЕРЫВНАЯ ТРЕНИРОВКА' },
   exit: {
     menu: 'В МЕНЮ ↗',
     fight: 'К БОЮ ↗',

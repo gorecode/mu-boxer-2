@@ -16,7 +16,7 @@ const exitKey = entry === 'fight' ? 'practice:exit.fight' : 'practice:exit.menu'
 const menuHref = practiceExitHref(null);
 const home = entry === 'fight' ? { href: menuHref, labelKey: 'practice:exit.menu' } : undefined;
 
-const masthead = `  <header class="masthead" lang="ru"><a href="${menuHref}" class="wordmark">МЕСТЬ БОКСЁРА <span>II</span></a><span class="chapter">ПРАКТИКА <i></i> НЕПРЕРЫВНАЯ ТРЕНИРОВКА</span><a href="${exitHref}" class="prototype" data-practice-exit data-i18n="${exitKey}">ВЫХОД ↗</a></header>`;
+const masthead = `  <header class="masthead"><a href="${menuHref}" class="wordmark" lang="ru">МЕСТЬ БОКСЁРА <span>II</span></a><span class="chapter"><span data-i18n="practice:masthead.chapter">ПРАКТИКА</span> <i></i> <span data-i18n="practice:masthead.subtitle">НЕПРЕРЫВНАЯ ТРЕНИРОВКА</span></span><a href="${exitHref}" class="prototype" data-practice-exit data-i18n="${exitKey}">ВЫХОД ↗</a></header>`;
 
 const page = document.getElementById('fight-page');
 if (!page) throw new Error('Missing practice page');
