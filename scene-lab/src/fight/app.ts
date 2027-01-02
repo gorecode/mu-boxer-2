@@ -98,6 +98,7 @@ export interface FightAppOptions {
    * live walk, hit and block keycaps with the pause-guide route, shown while
    * the fight runs and re-openable after a dismissal. Only the game host's
    * first Story fight passes it; the page hosts keep their own intro cards.
+   * The first fight input or dismissal ends the reading interval.
    */
   controlsHint?: boolean;
   /**
@@ -231,6 +232,8 @@ export type PracticeMount = (host: PracticeHost, fighters?: FighterRegistry) => 
 
 const noTraining: Trainer = { frozen: () => false, speed: () => 1, refresh: () => undefined, reset: () => undefined };
 const nowMs = (): number => performance.now();
+// Includes the countdown so players get at least five seconds to read the controls.
+const HINT_READ_SECONDS = 6;
 
 /**
  * The loading or failure note of the intro card as state (#465): a catalog key
@@ -580,9 +583,15 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   // retry included — mounts a new app and shows the live bindings again.
   const hintEnabled = options.controlsHint ?? false;
   let hintDismissed = false;
+  // Decide once per launch so reopening the strip cannot freeze a live fight.
+  let hintReading = false;
+  let readDecided = false;
+  let readClock = 0;
+  const hintOnScreen = (): boolean => !!query('controls-hint')?.getClientRects().length;
   if (hintEnabled) {
     query<HTMLButtonElement>('controls-hint-close')?.addEventListener('click', () => {
       hintDismissed = true;
+      hintReading = false;
       canvas.focus({ preventScroll: true });
       update();
     }, { signal });
@@ -591,6 +600,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       canvas.focus({ preventScroll: true });
       update();
     }, { signal });
+    window.addEventListener('resize', () => { if (hintReading && !hintOnScreen()) hintReading = false; }, { signal });
   }
   function clearInput(): void {
     device.clear();
@@ -658,6 +668,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   }
   function reset(play = true, keepPaused = false): void {
     sawSlide = false;
+    readClock = 0;
     latency?.cancel('restart', nowMs());
     const next = new FightSession(chosenDifficulty(), page && (trainingMode?.checked ?? false), undefined, session.moves, matchup(), fighters, drawRoundSeed);
     session.dispose(); session = next;
@@ -684,6 +695,10 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     }
     training.reset();
     update();
+    if (hintEnabled && play && !readDecided) {
+      readDecided = true;
+      hintReading = hintOnScreen();
+    }
   }
   function setPause(): void {
     if (fight.phase === 'paused') return;
@@ -1102,6 +1117,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     const hintWindow = hintEnabled && (phase === 'countdown' || phase === 'fighting' || phase === 'paused');
     hud.bool('controls-hint', 'hidden', !hintWindow || hintDismissed);
     hud.bool('controls-hint-open', 'hidden', !hintWindow || !hintDismissed);
+    hud.dataset('hintReading', String(hintReading));
     let callout = '';
     let calloutMode = '';
     if (phase === 'countdown') callout = fight.countdown > .55
@@ -1227,6 +1243,18 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   }
   function tick(dt: number): boolean {
     practice?.beforeStep(session);
+    if (hintReading) {
+      // Start combat on the same step that consumes the first input.
+      readClock += dt;
+      if (fight.phase === 'fighting') {
+        if (device.idle() && readClock < HINT_READ_SECONDS) {
+          renderer?.update(dt);
+          camera.update(fight, dt);
+          return true;
+        }
+        hintReading = false;
+      }
+    }
     const input = device.input();
     latency?.sample(nowMs(), latencyCondition());
     // The free-practice recorder routes recording and playback steps itself

@@ -121,97 +121,101 @@ export function SettingsScreen({ dispatch, fullscreen, onBack, backLabel, padCap
             role="tabpanel"
             aria-labelledby="settings-tab-game"
           >
-            <div className="game-settings-row">
-              <span className="game-settings-label" id="settings-sound-label">{t('game:settings.game.sound')}</span>
-              <button
-                id="settings-sound"
-                type="button"
-                className="game-settings-switch"
-                aria-pressed={settings.soundEnabled}
-                aria-label={`${t('game:settings.game.sound')}: ${soundText}`}
-                onClick={() => change(() => updateSettings({ soundEnabled: !settings.soundEnabled }))}
-              >
-                {soundText}
-              </button>
-            </div>
-            <div className="game-settings-row">
-              <span className="game-settings-label" id="settings-lang-label">{t('game:settings.game.language')}</span>
-              <div className="game-settings-langs" role="group" aria-labelledby="settings-lang-label">
-                {(['ru', 'en'] as const).map((locale) => (
-                  <button
-                    key={locale}
-                    id={`settings-lang-${locale}`}
-                    type="button"
-                    className="game-settings-lang"
-                    aria-pressed={settings.locale === locale}
-                    onClick={() => change(() => updateSettings({ locale: locale as SettingsLocale }))}
-                  >
-                    {locale.toUpperCase()}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="game-settings-row">
-              <span className="game-settings-copy">
-                <span className="game-settings-label" id="settings-difficulty-label">
-                  {t('game:settings.game.difficulty')}
-                </span>
-                <span className="game-settings-note">{t('game:settings.game.difficultyNote')}</span>
-              </span>
-              <div className="game-settings-langs" role="group" aria-labelledby="settings-difficulty-label">
-                {(['street', 'warmup'] as const).map((level) => (
-                  <button
-                    key={level}
-                    id={`settings-difficulty-${level}`}
-                    type="button"
-                    className="game-settings-lang"
-                    aria-pressed={settings.difficulty === level}
-                    onClick={() => change(() => updateSettings({ difficulty: level }))}
-                  >
-                    {t(`hud:difficulty.${level}`)}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="game-settings-row">
-              <span className="game-settings-label" id="settings-fullscreen-label">
-                {t('game:settings.game.fullscreen')}
-              </span>
-              {fullscreen.supported ? (
+            <div className="game-settings-body">
+              <div className="game-settings-row">
+                <span className="game-settings-label" id="settings-sound-label">{t('game:settings.game.sound')}</span>
                 <button
-                  id="settings-fullscreen"
+                  id="settings-sound"
                   type="button"
                   className="game-settings-switch"
-                  aria-pressed={fullscreen.expanded}
-                  aria-busy={fullscreen.pending || undefined}
-                  aria-label={`${t('game:settings.game.fullscreen')}: ${fullscreenLabel}`}
-                  onClick={() => fullscreen.toggle()}
+                  aria-pressed={settings.soundEnabled}
+                  aria-label={`${t('game:settings.game.sound')}: ${soundText}`}
+                  onClick={() => change(() => updateSettings({ soundEnabled: !settings.soundEnabled }))}
                 >
-                  {fullscreenLabel}
+                  {soundText}
                 </button>
-              ) : (
-                <span className="game-settings-note" id="settings-fullscreen-note">
-                  {t('game:settings.game.fullscreenUnsupported')}
+              </div>
+              <div className="game-settings-row">
+                <span className="game-settings-label" id="settings-lang-label">{t('game:settings.game.language')}</span>
+                <div className="game-settings-langs" role="group" aria-labelledby="settings-lang-label">
+                  {(['ru', 'en'] as const).map((locale) => (
+                    <button
+                      key={locale}
+                      id={`settings-lang-${locale}`}
+                      type="button"
+                      className="game-settings-lang"
+                      aria-pressed={settings.locale === locale}
+                      onClick={() => change(() => updateSettings({ locale: locale as SettingsLocale }))}
+                    >
+                      {locale.toUpperCase()}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="game-settings-row">
+                <span className="game-settings-copy">
+                  <span className="game-settings-label" id="settings-difficulty-label">
+                    {t('game:settings.game.difficulty')}
+                  </span>
+                  <span className="game-settings-note">{t('game:settings.game.difficultyNote')}</span>
                 </span>
+                <div className="game-settings-langs" role="group" aria-labelledby="settings-difficulty-label">
+                  {(['street', 'warmup'] as const).map((level) => (
+                    <button
+                      key={level}
+                      id={`settings-difficulty-${level}`}
+                      type="button"
+                      className="game-settings-lang"
+                      aria-pressed={settings.difficulty === level}
+                      onClick={() => change(() => updateSettings({ difficulty: level }))}
+                    >
+                      {t(`hud:difficulty.${level}`)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="game-settings-row">
+                <span className="game-settings-label" id="settings-fullscreen-label">
+                  {t('game:settings.game.fullscreen')}
+                </span>
+                {fullscreen.supported ? (
+                  <button
+                    id="settings-fullscreen"
+                    type="button"
+                    className="game-settings-switch"
+                    aria-pressed={fullscreen.expanded}
+                    aria-busy={fullscreen.pending || undefined}
+                    aria-label={`${t('game:settings.game.fullscreen')}: ${fullscreenLabel}`}
+                    onClick={() => fullscreen.toggle()}
+                  >
+                    {fullscreenLabel}
+                  </button>
+                ) : (
+                  <span className="game-settings-note" id="settings-fullscreen-note">
+                    {t('game:settings.game.fullscreenUnsupported')}
+                  </span>
+                )}
+              </div>
+              {fullscreen.failed && fullscreen.supported && (
+                <p className="game-settings-error" role="status">
+                  {t('game:system.fullscreenError')}
+                </p>
               )}
             </div>
-            {fullscreen.failed && fullscreen.supported && (
-              <p className="game-settings-error" role="status">
-                {t('game:system.fullscreenError')}
-              </p>
-            )}
-            <button
-              id="settings-reset"
-              type="button"
-              className="game-settings-reset"
-              onClick={() => change(() => {
-                resetSettings();
-                setNotice(t('game:settings.game.resetDone'));
-              })}
-            >
-              {t('game:settings.game.reset')}
-            </button>
-            <p className="game-settings-status" id="settings-status" role="status" aria-live="polite">{notice}</p>
+            <div className="game-settings-tail">
+              <button
+                id="settings-reset"
+                type="button"
+                className="game-settings-reset"
+                onClick={() => change(() => {
+                  resetSettings();
+                  setNotice(t('game:settings.game.resetDone'));
+                })}
+              >
+                {t('game:settings.game.reset')}
+              </button>
+              <p className="game-settings-status" id="settings-status" role="status" aria-live="polite">{notice}</p>
+            </div>
           </section>
         ) : tab === 'controls' ? (
           <SettingsControlsPanel seat={controlsSeat} onSeatChange={setControlsSeat} padCapture={padCapture} />
@@ -222,39 +226,41 @@ export function SettingsScreen({ dispatch, fullscreen, onBack, backLabel, padCap
             role="tabpanel"
             aria-labelledby="settings-tab-dev"
           >
-            <div className="game-settings-row">
-              <span className="game-settings-copy">
-                <span className="game-settings-label" id="settings-hitboxes-label">{t('game:settings.dev.hitboxes')}</span>
-                <span className="game-settings-note">{t('game:settings.dev.hitboxesNote')}</span>
-              </span>
-              <button
-                id="settings-hitboxes"
-                type="button"
-                role="switch"
-                className="game-settings-switch"
-                aria-checked={settings.dev.showHitboxes}
-                aria-label={`${t('game:settings.dev.hitboxes')}: ${hitboxesText}`}
-                onClick={() => change(() => updateSettings({ dev: { showHitboxes: !settings.dev.showHitboxes } }))}
-              >
-                {hitboxesText}
-              </button>
-            </div>
-            <div className="game-settings-row">
-              <span className="game-settings-copy">
-                <span className="game-settings-label" id="settings-camera-label">{t('game:settings.dev.camera')}</span>
-                <span className="game-settings-note">{t('game:settings.dev.cameraNote')}</span>
-              </span>
-              <button
-                id="settings-camera"
-                type="button"
-                role="switch"
-                className="game-settings-switch"
-                aria-checked={settings.dev.combatCameraEnabled}
-                aria-label={`${t('game:settings.dev.camera')}: ${cameraText}`}
-                onClick={() => change(() => updateSettings({ dev: { combatCameraEnabled: !settings.dev.combatCameraEnabled } }))}
-              >
-                {cameraText}
-              </button>
+            <div className="game-settings-body">
+              <div className="game-settings-row">
+                <span className="game-settings-copy">
+                  <span className="game-settings-label" id="settings-hitboxes-label">{t('game:settings.dev.hitboxes')}</span>
+                  <span className="game-settings-note">{t('game:settings.dev.hitboxesNote')}</span>
+                </span>
+                <button
+                  id="settings-hitboxes"
+                  type="button"
+                  role="switch"
+                  className="game-settings-switch"
+                  aria-checked={settings.dev.showHitboxes}
+                  aria-label={`${t('game:settings.dev.hitboxes')}: ${hitboxesText}`}
+                  onClick={() => change(() => updateSettings({ dev: { showHitboxes: !settings.dev.showHitboxes } }))}
+                >
+                  {hitboxesText}
+                </button>
+              </div>
+              <div className="game-settings-row">
+                <span className="game-settings-copy">
+                  <span className="game-settings-label" id="settings-camera-label">{t('game:settings.dev.camera')}</span>
+                  <span className="game-settings-note">{t('game:settings.dev.cameraNote')}</span>
+                </span>
+                <button
+                  id="settings-camera"
+                  type="button"
+                  role="switch"
+                  className="game-settings-switch"
+                  aria-checked={settings.dev.combatCameraEnabled}
+                  aria-label={`${t('game:settings.dev.camera')}: ${cameraText}`}
+                  onClick={() => change(() => updateSettings({ dev: { combatCameraEnabled: !settings.dev.combatCameraEnabled } }))}
+                >
+                  {cameraText}
+                </button>
+              </div>
             </div>
           </section>
         )}

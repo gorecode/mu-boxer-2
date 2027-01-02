@@ -673,6 +673,12 @@ test('a fight that finishes loading blurred stays paused through the flow until 
   await expect(body(page)).toHaveAttribute('data-paused', 'false');
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  // The first live input ends the reading interval after resume.
+  const before = await num(page, 'time');
+  await page.keyboard.press('KeyJ');
+  await page.clock.runFor(120);
+  await expect(arena(page)).toHaveAttribute('data-player-action', 'jab');
+  expect(await num(page, 'time')).toBeGreaterThan(before);
   expect(await num(page, 'time')).toBeGreaterThan(0);
 });
 
