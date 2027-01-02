@@ -4,7 +4,7 @@ import { harness } from '../browser-harness.ts';
 import { installPad, press } from './gamepad-helpers.ts';
 import { skipIntro } from './cutscene-input.ts';
 import { confirmArenaStep } from './versus-arena-step.ts';
-import { readCommittedSettingsJson } from './settings-storage.ts';
+import { delayExclusiveSettingsLock, readCommittedSettingsJson } from './settings-storage.ts';
 
 const origin = harness.previewBase;
 const gameUrl = `${origin}/game.html`;
@@ -12,6 +12,8 @@ const body = (page: Page) => page.locator('body');
 const duration = (id: string) => scenes.find((scene) => scene.id === id)!.duration;
 const settingsJson = (page: Page) => readCommittedSettingsJson(page);
 const legacyLocale = (page: Page) => page.evaluate(() => localStorage.getItem('mu-boxer.locale'));
+const rawSettings = (page: Page) => page.evaluate(() => localStorage.getItem('mu-boxer.settings'));
+const pendingMarker = (page: Page) => page.evaluate(() => localStorage.getItem('mu-boxer.locale.pending'));
 
 async function toMenu(page: Page): Promise<void> {
   await page.goto(gameUrl);
@@ -1351,4 +1353,88 @@ test('the versus pause settings keep the Reset label legible after a tap', async
   expect(reset.hover, 'the tapped Reset is still under the finger').toBe(true);
   expect(reset.contrast, `the Reset label after its tap: ${JSON.stringify(reset)}`).toBeGreaterThanOrEqual(4.5);
   expect(JSON.parse((await settingsJson(page))!).difficulty).toBe('street');
+});
+
+test('a locale switch keeps sound and camera, and a reset reloaded before its write restores both', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop storage route');
+  test.setTimeout(180_000);
+  await delayExclusiveSettingsLock(page, 1000);
+  await toMenu(page);
+  await openSettings(page);
+
+  await page.locator('#settings-sound').click();
+  await expect(page.locator('#settings-sound')).toHaveAttribute('aria-pressed', 'false');
+  await setTab(page, 'dev');
+  await page.locator('#settings-camera').click();
+  await expect(page.locator('#settings-camera')).toHaveAttribute('aria-checked', 'false');
+  await setTab(page, 'game');
+  const edited = JSON.parse((await settingsJson(page))!);
+  expect(edited.soundEnabled).toBe(false);
+  expect(edited.dev.combatCameraEnabled).toBe(false);
+
+  await page.locator('#settings-lang-en').click();
+  await expect(page.locator('#settings-tab-game')).toHaveText('GAME');
+  expect(JSON.parse((await rawSettings(page))!).locale).toBe('ru');
+  await page.reload();
+  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+  await expect(page.locator('#new-game')).toHaveText('New game');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  const switched = JSON.parse((await settingsJson(page))!);
+  expect(switched.locale).toBe('en');
+  expect(switched.soundEnabled).toBe(false);
+  expect(switched.dev.combatCameraEnabled).toBe(false);
+  await expect.poll(() => pendingMarker(page)).toBeNull();
+  await openSettings(page);
+  await expect(page.locator('#settings-sound')).toHaveAttribute('aria-pressed', 'false');
+  await setTab(page, 'dev');
+  await expect(page.locator('#settings-camera')).toHaveAttribute('aria-checked', 'false');
+
+  await setTab(page, 'game');
+  await page.locator('#settings-reset').click();
+  await expect(page.locator('#settings-lang-ru')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#settings-sound')).toHaveAttribute('aria-pressed', 'true');
+  expect(await pendingMarker(page)).not.toBeNull();
+  expect(JSON.parse((await rawSettings(page))!).locale).toBe('en');
+  await page.reload();
+  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+  await expect(page.locator('#new-game')).toHaveText('Начать игру');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
+  const restored = JSON.parse((await settingsJson(page))!);
+  expect(restored.locale).toBe('ru');
+  expect(restored.soundEnabled).toBe(true);
+  expect(restored.dev).toEqual({ showHitboxes: false, combatCameraEnabled: true });
+  await expect.poll(() => pendingMarker(page)).toBeNull();
+  await openSettings(page);
+  await expect(page.locator('#settings-sound')).toHaveAttribute('aria-pressed', 'true');
+  await setTab(page, 'dev');
+  await expect(page.locator('#settings-camera')).toHaveAttribute('aria-checked', 'true');
+
+  await setTab(page, 'game');
+  await page.locator('#settings-sound').click();
+  await expect(page.locator('#settings-sound')).toHaveAttribute('aria-pressed', 'false');
+  await setTab(page, 'dev');
+  await page.locator('#settings-camera').click();
+  await expect(page.locator('#settings-camera')).toHaveAttribute('aria-checked', 'false');
+  await setTab(page, 'game');
+  const again = JSON.parse((await settingsJson(page))!);
+  expect(again.soundEnabled).toBe(false);
+  expect(again.dev.combatCameraEnabled).toBe(false);
+
+  await page.locator('#settings-reset').click();
+  await expect(page.locator('#settings-sound')).toHaveAttribute('aria-pressed', 'true');
+  expect(await pendingMarker(page)).not.toBeNull();
+  expect(JSON.parse((await rawSettings(page))!).soundEnabled).toBe(false);
+  await page.reload();
+  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+  await expect(page.locator('#new-game')).toHaveText('Начать игру');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
+  const restoredRu = JSON.parse((await settingsJson(page))!);
+  expect(restoredRu.locale).toBe('ru');
+  expect(restoredRu.soundEnabled).toBe(true);
+  expect(restoredRu.dev).toEqual({ showHitboxes: false, combatCameraEnabled: true });
+  await expect.poll(() => pendingMarker(page)).toBeNull();
+  await openSettings(page);
+  await expect(page.locator('#settings-sound')).toHaveAttribute('aria-pressed', 'true');
+  await setTab(page, 'dev');
+  await expect(page.locator('#settings-camera')).toHaveAttribute('aria-checked', 'true');
 });

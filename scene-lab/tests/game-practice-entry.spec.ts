@@ -1,11 +1,27 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { body, installPad, press, type PadWindow } from './gamepad-helpers.ts';
+import { delayExclusiveSettingsLock, readCommittedSettingsJson } from './settings-storage.ts';
 
 const origin = harness.previewBase;
 const gameUrl = `${origin}/game.html`;
 const arena = (page: Page) => page.locator('#arena');
 const practiceExit = (page: Page) => page.locator('#practice-card [data-practice-exit]');
+const chapter = (page: Page) => page.locator('.masthead .chapter');
+const wordmark = (page: Page) => page.locator('.masthead .wordmark');
+const mastheadExit = (page: Page) => page.locator('.masthead [data-practice-exit]');
+const rawSettings = (page: Page) => page.evaluate(() => localStorage.getItem('mu-boxer.settings'));
+const pendingMarker = (page: Page) => page.evaluate(() => localStorage.getItem('mu-boxer.locale.pending'));
+
+const mastheadText = {
+  ru: { chapter: ['ПРАКТИКА', 'НЕПРЕРЫВНАЯ ТРЕНИРОВКА'], menu: 'В МЕНЮ ↗', fight: 'К БОЮ ↗' },
+  en: { chapter: ['PRACTICE', 'CONTINUOUS TRAINING'], menu: 'TO MENU ↗', fight: 'TO THE FIGHT ↗' },
+} as const;
+const exitHref = { menu: './index.html?focus=practice', fight: './fight.html' } as const;
+type Locale = keyof typeof mastheadText;
+
+const effectiveLang = (locator: Locator): Promise<string> =>
+  locator.evaluate(node => node.closest('[lang]')?.getAttribute('lang') ?? '');
 
 /** Opens the game; the menu is the initial screen. */
 async function toMenu(page: Page): Promise<void> {
@@ -30,6 +46,67 @@ async function expectOnScreen(page: Page, selector: string): Promise<void> {
   expect(box!.y).toBeGreaterThanOrEqual(-0.5);
   expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width + 0.5);
   expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height + 0.5);
+}
+
+async function expectChapter(page: Page, locale: Locale): Promise<void> {
+  const [title, subtitle] = mastheadText[locale].chapter;
+  const parts = chapter(page);
+  await expect(parts).toBeVisible();
+  await expect(parts).toHaveText(`${title} ${subtitle}`);
+  const first = parts.getByText(title, { exact: true });
+  const second = parts.getByText(subtitle, { exact: true });
+  await expect(first).toBeVisible();
+  await expect(second).toBeVisible();
+  expect(await effectiveLang(first)).toBe(locale);
+  expect(await effectiveLang(second)).toBe(locale);
+  const [left, dot, right] = [await first.boundingBox(), await parts.locator('i').boundingBox(), await second.boundingBox()];
+  expect(dot, 'the chapter separator must have a box').not.toBeNull();
+  expect(left!.x + left!.width).toBeLessThanOrEqual(dot!.x + 0.5);
+  expect(dot!.x + dot!.width).toBeLessThanOrEqual(right!.x + 0.5);
+}
+
+async function expectRussianWordmark(page: Page): Promise<void> {
+  await expect(wordmark(page)).toHaveText('МЕСТЬ БОКСЁРА II');
+  expect(await effectiveLang(wordmark(page))).toBe('ru');
+}
+
+async function expectExit(page: Page, locale: Locale, entry: keyof typeof exitHref): Promise<void> {
+  for (const exit of [mastheadExit(page), practiceExit(page)]) {
+    await expect(exit).toHaveText(mastheadText[locale][entry]);
+    await expect(exit).toHaveAttribute('href', exitHref[entry]);
+    expect(await effectiveLang(exit)).toBe(locale);
+  }
+}
+
+async function expectMastheadIntact(page: Page): Promise<void> {
+  const row = await page.evaluate(() => {
+    const head = document.querySelector('.masthead')!;
+    const box = head.getBoundingClientRect();
+    const parts = [...head.children].map(element => {
+      const part = element.getBoundingClientRect();
+      return {
+        left: part.left, right: part.right, shown: part.width > 0 && part.height > 0,
+        clipped: element.scrollWidth > element.clientWidth + 1,
+      };
+    });
+    return {
+      parts, left: box.left, right: box.right,
+      clipped: head.scrollWidth > head.clientWidth + 1,
+      pageOverflow: document.documentElement.scrollWidth - window.innerWidth,
+    };
+  });
+  const shown = row.parts.filter(part => part.shown).sort((a, b) => a.left - b.left);
+  expect(shown.length, 'the masthead must show its parts').toBeGreaterThanOrEqual(2);
+  for (const part of shown) {
+    expect(part.clipped, 'a masthead part is clipped').toBe(false);
+    expect(part.left, 'a masthead part leaves the row').toBeGreaterThanOrEqual(row.left - 0.5);
+    expect(part.right, 'a masthead part leaves the row').toBeLessThanOrEqual(row.right + 0.5);
+  }
+  for (let index = 1; index < shown.length; index++) {
+    expect(shown[index - 1].right, 'masthead parts overlap').toBeLessThanOrEqual(shown[index].left + 0.5);
+  }
+  expect(row.clipped, 'the masthead row clips its content').toBe(false);
+  expect(row.pageOverflow, 'the page overflows horizontally').toBeLessThanOrEqual(0);
 }
 
 test('keyboard goes menu → practice → a failed exercise → menu without a second intro, and repeat/reload stay clean', async ({ page }, info) => {
@@ -188,4 +265,117 @@ test('touch enters practice and returns to the focused menu item at 390×844 and
     await page.locator('#settings-back').click();
   }
   expect(errors).toEqual([]);
+});
+
+test('the menu entry masthead follows the locale', async ({ page }, info) => {
+  const touch = info.project.name === 'mobile';
+  const viewport = touch ? { width: 390, height: 844 } : { width: 1366, height: 768 };
+  const activate = (target: Locator): Promise<void> => touch ? target.tap() : target.click();
+  test.setTimeout(90_000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.setViewportSize(viewport);
+  await page.goto(`${origin}/practice.html?from=menu`);
+  await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+
+  await expectChapter(page, 'ru');
+  await expectRussianWordmark(page);
+  await expectExit(page, 'ru', 'menu');
+  await expectMastheadIntact(page);
+
+  await activate(page.locator('#fight-lang-en'));
+  await expectChapter(page, 'en');
+  await expectRussianWordmark(page);
+  await expectExit(page, 'en', 'menu');
+  await expectMastheadIntact(page);
+
+  await page.reload();
+  await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
+  await expectChapter(page, 'en');
+  await expectExit(page, 'en', 'menu');
+
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(page.locator('.masthead')).toBeHidden();
+  await expect(chapter(page)).toBeHidden();
+  await expect(practiceExit(page)).toBeVisible();
+  await expectExit(page, 'en', 'menu');
+  await expectOnScreen(page, '#practice-card [data-practice-exit]');
+  await page.setViewportSize(viewport);
+  await expectChapter(page, 'en');
+  await expectMastheadIntact(page);
+
+  await activate(page.locator('#fight-lang-ru'));
+  await expectChapter(page, 'ru');
+  await expectExit(page, 'ru', 'menu');
+  await expectMastheadIntact(page);
+
+  if (touch) {
+    await expect(mastheadExit(page)).toBeHidden();
+    await expectOnScreen(page, '#practice-card [data-practice-exit]');
+  } else {
+    await expect(mastheadExit(page)).toBeVisible();
+  }
+  await activate(touch ? practiceExit(page) : mastheadExit(page));
+  await expect(page).toHaveURL(/index\.html\?focus=practice$/);
+  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+  await expect(page.locator('#practice')).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test('the fight entry masthead follows the locale', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop route contexts');
+  test.setTimeout(60_000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto(`${origin}/practice.html?from=fight`);
+  await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
+  const home = page.locator('#practice-card [data-practice-home]');
+  await expectChapter(page, 'ru');
+  await expectRussianWordmark(page);
+  await expectExit(page, 'ru', 'fight');
+  await expect(home).toHaveText('В МЕНЮ ↗');
+  await expect(home).toHaveAttribute('href', exitHref.menu);
+
+  await page.locator('#fight-lang-en').click();
+  await expectChapter(page, 'en');
+  await expectRussianWordmark(page);
+  await expectExit(page, 'en', 'fight');
+  await expect(home).toHaveText('TO MENU ↗');
+  await expectMastheadIntact(page);
+
+  await mastheadExit(page).click();
+  await expect(page).toHaveURL(/fight\.html$/);
+  expect(errors).toEqual([]);
+});
+
+test('a switch reloaded before its write commits keeps the choice, stores it and drops the marker', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop storage route');
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await delayExclusiveSettingsLock(page, 1000);
+  for (const entry of ['menu', 'fight'] as const) {
+    for (const [from, to] of [['en', 'ru'], ['ru', 'en']] as const) {
+      await page.goto(`${origin}/practice.html?from=${entry}`);
+      await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
+
+      await page.locator(`#fight-lang-${from}`).click();
+      await expectChapter(page, from);
+      expect(JSON.parse(await readCommittedSettingsJson(page)).locale).toBe(from);
+      await expect.poll(() => pendingMarker(page)).toBeNull();
+
+      await page.locator(`#fight-lang-${to}`).click();
+      await expectChapter(page, to);
+      expect(await pendingMarker(page)).not.toBeNull();
+      expect(JSON.parse((await rawSettings(page))!).locale).toBe(from);
+
+      await page.reload();
+      await expectChapter(page, to);
+      await expectExit(page, to, entry);
+      await expect(page.locator('html')).toHaveAttribute('lang', to);
+      expect(JSON.parse(await readCommittedSettingsJson(page)).locale).toBe(to);
+      await expect.poll(() => pendingMarker(page)).toBeNull();
+    }
+  }
 });
